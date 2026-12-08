@@ -694,6 +694,11 @@ public:
     std::function<std::vector<Item>()> getItems;
     std::function<void (const juce::String&, juce::Rectangle<int>, juce::Rectangle<int>)> onMove;
     std::function<void()> onExport;
+    /** «Упаковать»: сдвигает именованные кнопки шапки вплотную к правому
+        краю, закрывая дыры, оставшиеся от кнопок, которых в этой шапке нет.
+        Отдельная кнопка, а не молчаливое поведение загрузки: раскладка не
+        должна меняться под руками без команды. */
+    std::function<void()> onPack;
     /** "Alt layout" button in the top bar: swaps the working layout with
         layout.alt.json, so blocks can be made compact without losing the
         reference layout. */
@@ -765,7 +770,15 @@ public:
         g.setColour (t.text);
         g.setFont (11.0f);
         g.drawText ("Layout: drag a block, corner resizes, Alt+drag inside a block moves its controls, arrows nudge, Ctrl+Z undo, Ctrl+Shift+E or Esc exits",
-                    bar.reduced (8, 0).withTrimmedRight (90), juce::Justification::centredLeft, false);
+                    bar.reduced (8, 0).withTrimmedRight (170), juce::Justification::centredLeft, false);
+        packBtn = bar.removeFromRight (80).reduced (2, 4);
+        g.setColour (t.btn.brighter (0.05f));
+        g.fillRoundedRectangle (packBtn.toFloat(), 4.0f);
+        g.setColour (t.stroke);
+        g.drawRoundedRectangle (packBtn.toFloat(), 4.0f, 1.0f);
+        g.setColour (t.text);
+        g.drawText ("Pack", packBtn, juce::Justification::centred, false);
+
         exportBtn = bar.removeFromRight (80).reduced (2, 4);
         g.setColour (t.btn.brighter (0.08f));
         g.fillRoundedRectangle (exportBtn.toFloat(), 4.0f);
@@ -895,7 +908,8 @@ public:
             onHandle = e.getPosition().y > 60 && it.resizable
                     && resizeHandle (it.r()).contains (e.getPosition());
         }
-        const bool over = idx >= 0 || exportBtn.contains (e.getPosition());
+        const bool over = idx >= 0 || exportBtn.contains (e.getPosition())
+                       || packBtn.contains (e.getPosition());
         setMouseCursor (onHandle ? juce::MouseCursor::BottomRightCornerResizeCursor
                                  : over ? juce::MouseCursor::PointingHandCursor
                                         : juce::MouseCursor::NormalCursor);
@@ -907,6 +921,7 @@ public:
         if (e.mods.isPopupMenu()) { if (onClose) onClose(); return; }
         updateAlt (e.mods);
         grabKeyboardFocus();
+        if (packBtn.contains (e.getPosition())) { if (onPack) onPack(); return; }
         if (exportBtn.contains (e.getPosition())) { if (onExport) onExport(); return; }
         if (swapBtn.contains (e.getPosition())) { if (onSwapLayout) onSwapLayout(); return; }
         if (closeBtn.contains (e.getPosition())) { if (onClose) onClose(); return; }
@@ -1010,7 +1025,7 @@ private:
     juce::Point<int> downAt;
     bool dragging = false, resizing = false, editing = false;
     bool altDown = false;
-    juce::Rectangle<int> exportBtn, swapBtn, closeBtn;
+    juce::Rectangle<int> exportBtn, packBtn, swapBtn, closeBtn;
     std::vector<std::pair<juce::String, juce::Rectangle<int>>> undo;
 };
 
@@ -1193,6 +1208,29 @@ public:
         abButton->setTooltip ("A>B: click A or B to pick a slot; the arrow copies the active slot into the other one");
         randomButton = new DiceButton(); addAndMakeVisible (randomButton);
         randomButton->onClick = [this] { randomize(); };
+
+        // Проверка упаковки шапки: переменная окружения прячет DICE и AB,
+        // код кнопок остаётся рабочим. Сургейные плагины с другим набором
+        // кнопок скрыли бы их так же — компонент есть, в шапке его нет.
+        // Проверка упаковки шапки при разном наборе кнопок. Код кнопок
+        // остаётся рабочим, компоненты просто не видны в шапке — так же,
+        // как в плагине, где такого действия нет.
+        //   dice       — скрыть только DICE
+        //   ab         — скрыть только AB
+        //   both / 1   — скрыть обе (прежнее поведение)
+        //   0 / пусто  — полная шапка
+        const auto headerVariant = juce::SystemStats::getEnvironmentVariable ("SURGEUI_HEADER_MINIMAL", "0");
+        const bool hideDice = headerVariant == "1" || headerVariant == "both" || headerVariant == "dice";
+        const bool hideAb   = headerVariant == "1" || headerVariant == "both" || headerVariant == "ab";
+
+        if (hideDice) randomButton->setVisible (false);
+        if (hideAb)   abButton->setVisible (false);
+
+        if (hideDice || hideAb)
+            juce::Logger::writeToLog ("header minimal: "
+                                      + juce::String (hideDice ? "dice " : "")
+                                      + juce::String (hideAb ? "ab " : "")
+                                      + "hidden");
         randomButton->onCancel = [this] { cancelDice(); };
 
 
@@ -1249,6 +1287,7 @@ public:
         overlay->onMove = [this] (const juce::String& n, juce::Rectangle<int> r, juce::Rectangle<int> start)
         { moveLayoutItem (n, r, start); };
         overlay->onExport = [this] { exportLayout(); };
+        overlay->onPack   = [this] { packHeader(); };
         overlay->onSwapLayout = [this] { swapAlternateLayout(); };
         overlay->onClose = [this] { if (layoutMode) toggleLayoutMode(); };
         overlay->onHover = [this] (juce::Point<int> p)
@@ -1442,8 +1481,31 @@ public:
         // window, a 230-cell row is 1840 px wide in every window. Scaling them
         // with the window size made blocks overflow and controls spill out of
         // their panels.
+        //
+        // Правый/нижний якорь считаем в СИСТЕМЕ МОДЕЛИ, а не окна. Модель
+        // живёт в базе 1840x1056 и целиком умножается на lastScale в
+        // placeFromModel(), поэтому и шапке нужно то же самое: x от края
+        // модели, а не от края окна. С шириной окна шапка уезжала вправо
+        // от тела — отсюда зазор на растянутом окне.
         if (! layout.has (name)) return fallback;
-        return layout.get (name, fallback);
+        // Ширина — в системе модели, которую теперь тянет scW: правый край
+        // шапки = правый край растянутого тела, зазора до края окна нет.
+        return layout.get (name, fallback, modelExtent().getX(), modelExtent().getY());
+    }
+
+    /** Правая и нижняя границы модели в её собственных координатах.
+        Та же величина, по которой считается lastScale (maxX/maxY), поэтому
+        правый якорь шапки и тело оказываются в одной системе. */
+    juce::Point<int> modelExtent() const
+    {
+        int maxX = 0, maxY = 0;
+        for (auto& n : model.all())
+            if (n.parent.isEmpty())
+            {
+                maxX = juce::jmax (maxX, n.rect.getRight());
+                maxY = juce::jmax (maxY, n.rect.getBottom());
+            }
+        return { maxX, maxY };
     }
 
     /** Pushes the store into components and zone rectangles. Used after any
@@ -1464,10 +1526,19 @@ public:
                 dst = layout.get (name, dst);
             }
         };
+        auto applyBottom = [this] (const juce::String& name, juce::Rectangle<int>& dst)
+        {
+            if (! layout.has (name)) return;
+            dst = layout.get (name, dst, getWidth(), getHeight());
+        };
+
         apply ("stage",  stageArea);
         apply ("eq",     eqArea);
-        apply ("kb",     kbArea);
-        apply ("bottom", bottomArea);
+
+        // Нижние блоки живут у нижней кромки: на растянутом окне они не
+        // должны уезжать в середину, поэтому их ячейки мерятся снизу.
+        applyBottom ("kb",     kbArea);
+        applyBottom ("bottom", bottomArea);
         for (int m = 0; m < 3; ++m)
         {
             apply ("panel." + juce::String (m), panelAreas[(size_t) m]);
@@ -1840,12 +1911,25 @@ public:
             }
         const float availW = (float) juce::jmax (1, getWidth());
         const float availH = (float) juce::jmax (1, getHeight());
-        const float sc = juce::jmin (1.0f,
-                                     maxX > 0 ? availW / (float) maxX : 1.0f,
-                                     maxY > 0 ? availH / (float) maxY : 1.0f);
+        // Раздельные коэффициенты по осям. Раньше был один jmin(W, H) и на
+        // окне с другим соотношением сторон часть места оставалась пустой
+        // по «запасной» оси: модель не доходила до правого края, и шапка,
+        // привязанная к правому краю МОДЕЛИ, отрывалась от тела.
+        //
+        // Теперь ширина тянется до правого края окна, а высота — до нижнего.
+        // XY-независимость безопасна только для БЛОКОВ: контролы (ручки,
+        // кнопки) сохраняют единый min(scW, scH), иначе круглые ручки
+        // становились бы овалами. Она и раньше так и рисовалась — через
+        // квадратную область в paint.
+        const float scW = juce::jlimit (0.35f, 2.0f, maxX > 0 ? availW / (float) maxX : 1.0f);
+        const float scH = juce::jlimit (0.35f, 2.0f, maxY > 0 ? availH / (float) maxY : 1.0f);
+        const float sc  = juce::jmin (scW, scH);   // общий — для контролов
+
         // Выставляем один раз, чтобы редактор и placeFromModel использовали
         // одинаковые координаты (иначе рамки в L стояли на модели, а не на экране).
         lastScale = sc;
+        lastScaleW = scW;
+        lastScaleH = scH;
 
         auto scaled = [sc] (juce::Rectangle<int> r)
         {
@@ -1853,6 +1937,25 @@ public:
                                          juce::roundToInt (r.getY() * sc),
                                          juce::jmax (1, juce::roundToInt (r.getWidth() * sc)),
                                          juce::jmax (1, juce::roundToInt (r.getHeight() * sc)));
+        };
+
+        // Блок: ширина считается по scW, высота по scH — тянется до краёв.
+        // Блок растягивается до краёв окна, но с тем же полем, что у
+        // flex-ряда панелей: иначе панели кончаются за 24 px от края, а
+        // stage/eq/kb/bottom/controls упираются в него вплотную — ряд
+        // выглядит несобранным по правому краю.
+        const int blockPad = juce::roundToInt ((float) Defaults::headerPadding * sc);
+        auto scaledBlock = [this, scW, scH, blockPad] (juce::Rectangle<int> r)
+        {
+            // Правый край блока — до поля окна, а не до самой кромки.
+            // Дошло бы до кромки: right = maxX*scW = W и поле 0.
+            const int left  = juce::roundToInt ((float) r.getX() * scW);
+            const int right = juce::jmin (getWidth() - blockPad,
+                                          juce::roundToInt ((float) r.getRight() * scW));
+            return juce::Rectangle<int> (left,
+                                         juce::roundToInt (r.getY() * scH),
+                                         juce::jmax (1, right - left),
+                                         juce::jmax (1, juce::roundToInt (r.getHeight() * scH)));
         };
 
         auto applyScaled = [this, &scaled] (const juce::String& name, juce::Component* c)
@@ -1880,10 +1983,12 @@ public:
                     if (const auto* n = model.find (name))
                         c->setBounds (scaled (n->rect));
         }
-        if (const auto* n = model.find ("stage"))  stageArea  = scaled (n->rect);
-        if (const auto* n = model.find ("eq"))     eqArea     = scaled (n->rect);
-        if (const auto* n = model.find ("kb"))     kbArea     = scaled (n->rect);
-        if (const auto* n = model.find ("bottom")) bottomArea = scaled (n->rect);
+        // Блоки тянутся по осям раздельно: панели доходят до правого края,
+        // клавиатура и нижняя панель — до нижнего.
+        if (const auto* n = model.find ("stage"))  stageArea  = scaledBlock (n->rect);
+        if (const auto* n = model.find ("eq"))     eqArea     = scaledBlock (n->rect);
+        if (const auto* n = model.find ("kb"))     kbArea     = scaledBlock (n->rect);
+        if (const auto* n = model.find ("bottom")) bottomArea = scaledBlock (n->rect);
 
         // Нижняя строка больше не оставляет полосы под собой: её низ
         // прижимается к кромке окна, высота берётся из модели только как
@@ -1898,7 +2003,9 @@ public:
 
         if (const auto* n = model.find ("controls"))
         {
-            controlsArea = scaled (n->rect);
+            // Блок, а не контрол: тянется по осям до края окна, иначе
+            // STYLE-панель оставалась уже остальных блоков.
+            controlsArea = scaledBlock (n->rect);
             if (controlsPanel != nullptr)
             {
                 controlsPanel->setBounds (controlsArea);
@@ -1911,6 +2018,99 @@ public:
         kbLabel->setBounds (kbArea.getX() + 12, kbArea.getY() + 4, 120, 12);
         keyboard->setBounds (kbArea.reduced (10, 6).withTrimmedTop (12));
 
+        // --- Ряд панелей модулей на juce::FlexBox -----------------------
+        // Только горизонталь этого ряда берётся у FlexBox: он делит свободное
+        // место по flexGrow, а мы задаём flexGrow из ШИРИНЫ В МОДЕЛИ, то
+        // есть из того, что пользователь уже настроил в layout.json. Так
+        // панели доходят до правого края и не растягивают содержимое: ручки
+        // внутри остаются на sc, искажается только рамка.
+        //
+        // Остальные блоки (stage, eq, kb, bottom) не тронуты.
+        {
+            juce::FlexBox row;
+            row.flexDirection = juce::FlexBox::Direction::row;
+            row.justifyContent = juce::FlexBox::JustifyContent::flexStart;
+            row.alignItems = juce::FlexBox::AlignItems::stretch;
+
+            // Поле ряда — те же левое/правое поля модели в масштабе контента.
+            float areaL = 0.0f, areaR = (float) getWidth();
+            float modelW = 0.0f;
+
+            struct PanelPlan { int index; juce::Rectangle<int> rect; float flex; };
+            std::vector<PanelPlan> plan;
+
+            for (int m = 0; m < 3; ++m)
+            {
+                const auto* n = model.find ("panel." + juce::String (m));
+                if (n == nullptr) continue;
+
+                const auto r = n->rect;
+                // Левое поле ряда в пикселях: левый край первой панели.
+                if (plan.empty())
+                    areaL = r.getX() * sc;
+
+                plan.push_back ({ m, r, (float) juce::jmax (1, r.getWidth()) });
+                modelW += (float) juce::jmax (1, r.getWidth());
+            }
+
+            if (! plan.empty())
+            {
+                // Зазор между панелями — в модели (слева от panel.1 минус
+                // правый край panel.0), переведён в пиксели содержимого.
+                const int gapPx = juce::jmax (0, juce::roundToInt (
+                    ((float) (plan.size() > 1 ? plan[1].rect.getX() - plan[0].rect.getRight() : 4)
+                     ) * sc));
+
+                // Отступ ставим только МЕЖДУ панелями: правый Margin
+                // последнего элемента FlexBox оставляет внутри ряда и он
+                // съедает поле до края окна (проверено: 16 вместо 24).
+                for (size_t i = 0; i < plan.size(); ++i)
+                {
+                    const float ratio = plan[i].flex / modelW;
+                    const bool last = i + 1 == plan.size();
+                    row.items.add (juce::FlexItem()
+                                       .withFlex (ratio * 1000.0f)
+                                       .withMargin (juce::FlexItem::Margin (0.0f, last ? 0.0f : (float) gapPx,
+                                                                           0.0f, 0.0f)));
+                }
+
+                // Высота ряда и его левый край берутся из модели, а не из flex:
+                // вертикаль остаётся как была.
+                const int rowY = juce::roundToInt ((float) plan[0].rect.getY() * sc);
+                const int rowH = juce::roundToInt ((float) plan[0].rect.getHeight() * sc);
+
+                // Правое поле ряда = левому: раньше здесь стояла жёсткая
+                // 24·sc (17 px при 1600), и ряд упирался в край окна.
+                // Симметрия читается как рамка, а не как обрезка.
+                const int leftPad  = juce::roundToInt (areaL);
+
+                // Поле справа — то же, что слева. Ряд кончается там, где
+                // начинается это поле, поэтому последняя панель упирается
+                // ровно в него, а не в край окна.
+                const int rightPad = leftPad;
+
+                juce::Rectangle<int> rowArea (leftPad, rowY,
+                                              juce::jmax (1, getWidth() - leftPad - rightPad),
+                                              rowH);
+                row.performLayout (rowArea);
+
+                for (size_t i = 0; i < plan.size(); ++i)
+                {
+                    const auto& p = plan[i];
+                    auto win = row.items[i].currentBounds.toNearestInt();
+                    win.setHeight (rowH);
+                    win.setY (rowY);
+                    panelAreas[(size_t) p.index] = win;
+                }
+
+                juce::Logger::writeToLog ("flex row: area=" + rowArea.toString()
+                                          + " modelW=" + juce::String (modelW, 1)
+                                          + " gap=" + juce::String (gapPx)
+                                          + " p0=" + panelAreas[0].toString()
+                                          + " p2=" + panelAreas[2].toString());
+            }
+        }
+
         for (int m = 0; m < 3; ++m)
         {
             auto& mod = modules[(size_t) m];
@@ -1918,7 +2118,9 @@ public:
             const auto* n = model.find (key);
             if (n == nullptr) { mod.panel->setVisible (false); continue; }
 
-            auto win = scaled (n->rect);
+            // Блок берёт рамку из flex-ряда, если она там посчитана.
+            auto win = panelAreas[(size_t) m].isEmpty() ? scaledBlock (n->rect)
+                                                        : panelAreas[(size_t) m];
             panelAreas[(size_t) m] = win;
             mod.panel->setBounds (win);
             mod.panel->setVisible (true);
@@ -2369,6 +2571,83 @@ public:
         return false;
     }
 
+    /** Упаковка ряда шапки: существующие кнопки идут в том же порядке
+        справа налево, но без промежутков на месте тех, которых в этой шапке
+        нет. Раскладка меняется только по команде Pack, поэтому сама
+        загрузка файла ничего не переставляет под руками.
+
+        Порядок — от правого края к левому, как он нарисован в шапке. */
+    void packHeader()
+    {
+        struct Slot { const char* name; juce::Component* c; };
+        const Slot order[] = {
+            { "header.settings", settingsButton },
+            { "header.help",     helpButton },
+            { "header.dice",     randomButton },
+            { "header.undo",     undoButton },
+            { "header.redo",     redoButton },
+            { "header.ab",       abButton },
+            { "header.reset",    resetButton },
+        };
+
+        // Только те кнопки, что реально есть в шапке: код кнопок не трогаем,
+        // отсутствие компонента — это и есть «в этой шапке её нет».
+        std::vector<Slot> present;
+        for (const auto& s : order)
+            if (s.c != nullptr && s.c->isVisible())
+                present.push_back (s);
+
+        if (present.empty()) return;
+
+        const int winW   = headerBaseRect().getWidth();
+        const int inset  = Defaults::buttonInsetY;
+        const int gap    = Defaults::buttonGap;
+        const int groupG = Defaults::groupGap;
+
+        // Группы ряда: одиночки (settings, help, dice), затем undo/redo,
+        // затем AB, затем reset. Групповой зазор ставится на границе групп,
+        // и это единственное место, где он задан — иначе при пропуске
+        // кнопки-разделителя зазор терялся и ряд «слипался».
+        auto groupOf = [] (const juce::String& n) -> int
+        {
+            if (n == "header.undo" || n == "header.redo") return 1;
+            if (n == "header.ab")   return 2;
+            if (n == "header.reset") return 3;
+            return 0;
+        };
+
+        // Отсчёт от правого края, ровно как в buildHeader(): те же поля и
+        // зазоры, поэтому после упаковки ряд совпадает с дефолтным.
+        int cursor = (winW - Defaults::headerPadding) / Grid::cell * Grid::cell;
+
+        for (size_t i = 0; i < present.size(); ++i)
+        {
+            const auto& s = present[i];
+            const juce::String name (s.name);
+            const int w = s.c->getWidth() > 0 ? s.c->getWidth() : Defaults::buttonSize;
+
+            if (i > 0)
+            {
+                const int gPrev = groupOf (juce::String (present[i - 1].name));
+                const int gHere = groupOf (name);
+                cursor -= (gHere != gPrev) ? (groupG - gap) : 0;
+            }
+
+            const juce::Rectangle<int> r (cursor - w, inset, w, Defaults::buttonSize);
+            if (layout.has (name))
+                layout.set (name, r, layout.anchorOf (name), winW);
+            else
+                layout.set (name, r, LayoutItem::Anchor::topRight, winW);
+
+            s.c->setBounds (r);
+            cursor = r.getX() - gap;
+        }
+
+        juce::Logger::writeToLog ("header packed: " + juce::String ((int) present.size())
+                                  + " buttons from the right edge");
+        repaint();
+    }
+
     void exportLayout()
     {
         for (auto* c : headerComponents())
@@ -2513,6 +2792,8 @@ private:
     LayoutStore layout { "layout.json" };
     LayoutModel model;
     float lastScale = 1.0f;
+    float lastScaleW = 1.0f;
+    float lastScaleH = 1.0f;
     /** Сдвиги содержимого панелей, сделанные мышью в редакторе:
         "panel.N" -> "knob.0" -> смещение. Переживают resized(). */
     std::map<juce::String, std::map<juce::String, juce::Point<int>>> panelShift;
