@@ -1940,11 +1940,21 @@ public:
         };
 
         // Блок: ширина считается по scW, высота по scH — тянется до краёв.
-        auto scaledBlock = [scW, scH] (juce::Rectangle<int> r)
+        // Блок растягивается до краёв окна, но с тем же полем, что у
+        // flex-ряда панелей: иначе панели кончаются за 24 px от края, а
+        // stage/eq/kb/bottom/controls упираются в него вплотную — ряд
+        // выглядит несобранным по правому краю.
+        const int blockPad = juce::roundToInt ((float) Defaults::headerPadding * sc);
+        auto scaledBlock = [this, scW, scH, blockPad] (juce::Rectangle<int> r)
         {
-            return juce::Rectangle<int> (juce::roundToInt (r.getX() * scW),
+            // Правый край блока — до поля окна, а не до самой кромки.
+            // Дошло бы до кромки: right = maxX*scW = W и поле 0.
+            const int left  = juce::roundToInt ((float) r.getX() * scW);
+            const int right = juce::jmin (getWidth() - blockPad,
+                                          juce::roundToInt ((float) r.getRight() * scW));
+            return juce::Rectangle<int> (left,
                                          juce::roundToInt (r.getY() * scH),
-                                         juce::jmax (1, juce::roundToInt (r.getWidth() * scW)),
+                                         juce::jmax (1, right - left),
                                          juce::jmax (1, juce::roundToInt (r.getHeight() * scH)));
         };
 
@@ -1993,7 +2003,9 @@ public:
 
         if (const auto* n = model.find ("controls"))
         {
-            controlsArea = scaled (n->rect);
+            // Блок, а не контрол: тянется по осям до края окна, иначе
+            // STYLE-панель оставалась уже остальных блоков.
+            controlsArea = scaledBlock (n->rect);
             if (controlsPanel != nullptr)
             {
                 controlsPanel->setBounds (controlsArea);
@@ -2006,6 +2018,99 @@ public:
         kbLabel->setBounds (kbArea.getX() + 12, kbArea.getY() + 4, 120, 12);
         keyboard->setBounds (kbArea.reduced (10, 6).withTrimmedTop (12));
 
+        // --- Ряд панелей модулей на juce::FlexBox -----------------------
+        // Только горизонталь этого ряда берётся у FlexBox: он делит свободное
+        // место по flexGrow, а мы задаём flexGrow из ШИРИНЫ В МОДЕЛИ, то
+        // есть из того, что пользователь уже настроил в layout.json. Так
+        // панели доходят до правого края и не растягивают содержимое: ручки
+        // внутри остаются на sc, искажается только рамка.
+        //
+        // Остальные блоки (stage, eq, kb, bottom) не тронуты.
+        {
+            juce::FlexBox row;
+            row.flexDirection = juce::FlexBox::Direction::row;
+            row.justifyContent = juce::FlexBox::JustifyContent::flexStart;
+            row.alignItems = juce::FlexBox::AlignItems::stretch;
+
+            // Поле ряда — те же левое/правое поля модели в масштабе контента.
+            float areaL = 0.0f, areaR = (float) getWidth();
+            float modelW = 0.0f;
+
+            struct PanelPlan { int index; juce::Rectangle<int> rect; float flex; };
+            std::vector<PanelPlan> plan;
+
+            for (int m = 0; m < 3; ++m)
+            {
+                const auto* n = model.find ("panel." + juce::String (m));
+                if (n == nullptr) continue;
+
+                const auto r = n->rect;
+                // Левое поле ряда в пикселях: левый край первой панели.
+                if (plan.empty())
+                    areaL = r.getX() * sc;
+
+                plan.push_back ({ m, r, (float) juce::jmax (1, r.getWidth()) });
+                modelW += (float) juce::jmax (1, r.getWidth());
+            }
+
+            if (! plan.empty())
+            {
+                // Зазор между панелями — в модели (слева от panel.1 минус
+                // правый край panel.0), переведён в пиксели содержимого.
+                const int gapPx = juce::jmax (0, juce::roundToInt (
+                    ((float) (plan.size() > 1 ? plan[1].rect.getX() - plan[0].rect.getRight() : 4)
+                     ) * sc));
+
+                // Отступ ставим только МЕЖДУ панелями: правый Margin
+                // последнего элемента FlexBox оставляет внутри ряда и он
+                // съедает поле до края окна (проверено: 16 вместо 24).
+                for (size_t i = 0; i < plan.size(); ++i)
+                {
+                    const float ratio = plan[i].flex / modelW;
+                    const bool last = i + 1 == plan.size();
+                    row.items.add (juce::FlexItem()
+                                       .withFlex (ratio * 1000.0f)
+                                       .withMargin (juce::FlexItem::Margin (0.0f, last ? 0.0f : (float) gapPx,
+                                                                           0.0f, 0.0f)));
+                }
+
+                // Высота ряда и его левый край берутся из модели, а не из flex:
+                // вертикаль остаётся как была.
+                const int rowY = juce::roundToInt ((float) plan[0].rect.getY() * sc);
+                const int rowH = juce::roundToInt ((float) plan[0].rect.getHeight() * sc);
+
+                // Правое поле ряда = левому: раньше здесь стояла жёсткая
+                // 24·sc (17 px при 1600), и ряд упирался в край окна.
+                // Симметрия читается как рамка, а не как обрезка.
+                const int leftPad  = juce::roundToInt (areaL);
+
+                // Поле справа — то же, что слева. Ряд кончается там, где
+                // начинается это поле, поэтому последняя панель упирается
+                // ровно в него, а не в край окна.
+                const int rightPad = leftPad;
+
+                juce::Rectangle<int> rowArea (leftPad, rowY,
+                                              juce::jmax (1, getWidth() - leftPad - rightPad),
+                                              rowH);
+                row.performLayout (rowArea);
+
+                for (size_t i = 0; i < plan.size(); ++i)
+                {
+                    const auto& p = plan[i];
+                    auto win = row.items[i].currentBounds.toNearestInt();
+                    win.setHeight (rowH);
+                    win.setY (rowY);
+                    panelAreas[(size_t) p.index] = win;
+                }
+
+                juce::Logger::writeToLog ("flex row: area=" + rowArea.toString()
+                                          + " modelW=" + juce::String (modelW, 1)
+                                          + " gap=" + juce::String (gapPx)
+                                          + " p0=" + panelAreas[0].toString()
+                                          + " p2=" + panelAreas[2].toString());
+            }
+        }
+
         for (int m = 0; m < 3; ++m)
         {
             auto& mod = modules[(size_t) m];
@@ -2013,8 +2118,9 @@ public:
             const auto* n = model.find (key);
             if (n == nullptr) { mod.panel->setVisible (false); continue; }
 
-            // Панель — блок: тянется по scW/scH вместе с stage.
-            auto win = scaledBlock (n->rect);
+            // Блок берёт рамку из flex-ряда, если она там посчитана.
+            auto win = panelAreas[(size_t) m].isEmpty() ? scaledBlock (n->rect)
+                                                        : panelAreas[(size_t) m];
             panelAreas[(size_t) m] = win;
             mod.panel->setBounds (win);
             mod.panel->setVisible (true);
