@@ -1,0 +1,16 @@
+# Build tree (CMake, ninja, fetched JUCE)
+build/
+cmake-build-*/
+
+# CMake user files
+CMakeUserPresets.json
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Local layout overrides written by the demo at runtime
+layout.alt.json

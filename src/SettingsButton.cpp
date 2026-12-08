@@ -1,0 +1,108 @@
+#include "SurgeUI/SettingsButton.h"
+#include "SurgeUI/SurgeLookAndFeel.h"
+
+namespace surge
+{
+void SettingsButton::drawGear (juce::Graphics& g, juce::Rectangle<float> area,
+                               juce::Colour stroke, juce::Colour hole)
+{
+    // Шестерня строится как единый контур: зубья идут от базовой окружности
+    // наружу, между ними — дуги. Важно, что дуги рисуются ПО часовой стрелке
+    // от текущей вершины: раньше контур прыгал от радиуса к радиусу по прямой
+    // радиально, и половина зубьев получалась «рваной».
+    const auto c = area.getCentre();
+    const float R = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f;
+    const float rOut = R * 0.50f;                 // окружность впадин
+    const float rTip = R * 0.88f;                 // вершины зубьев
+    const float rBody = R * 0.56f;
+    const int teeth = 8;
+    const float pitch = juce::MathConstants<float>::twoPi / (float) teeth;
+    const float tipHalf = pitch * 0.16f;          // половина ширины вершины
+    const float flankHalf = pitch * 0.30f;        // половина ширины зуба у основания
+    const float small = juce::MathConstants<float>::pi / 180.0f;
+
+    auto pt = [&] (float ang, float rad)
+    {
+        return juce::Point<float> (c.x + std::cos (ang) * rad, c.y + std::sin (ang) * rad);
+    };
+    auto arc = [&] (juce::Path& path, float from, float to, float rad)
+    {
+        if (to <= from) return;
+        const int steps = juce::jmax (2, (int) std::ceil ((to - from) / small));
+        for (int i = 1; i <= steps; ++i)
+            path.lineTo (pt (from + (to - from) * (float) i / (float) steps, rad));
+    };
+
+    juce::Path gear;
+    gear.startNewSubPath (pt (0.0f, rBody));
+    for (int t = 0; t < teeth; ++t)
+    {
+        const float a = (float) t * pitch;
+        // впадина до подъёма зуба
+        arc (gear, a, a + pitch * 0.5f - flankHalf, rBody);
+        // боковина и вершина зуба
+        gear.lineTo (pt (a + pitch * 0.5f - flankHalf * 0.6f, rTip));
+        arc (gear, a + pitch * 0.5f - flankHalf * 0.6f, a + pitch * 0.5f + flankHalf * 0.6f, rTip);
+        gear.lineTo (pt (a + pitch * 0.5f + flankHalf, rBody));
+    }
+    gear.closeSubPath();
+
+    juce::Path shadow = gear;
+    shadow.applyTransform (juce::AffineTransform::translation (0.6f, 0.6f));
+    g.setColour (hole.withAlpha (0.45f));
+    g.strokePath (shadow, juce::PathStrokeType (juce::jmax (1.1f, R * 0.13f),
+                                                juce::PathStrokeType::curved,
+                                                juce::PathStrokeType::rounded));
+    g.setColour (stroke);
+    g.strokePath (gear, juce::PathStrokeType (juce::jmax (1.1f, R * 0.13f),
+                                              juce::PathStrokeType::curved,
+                                              juce::PathStrokeType::rounded));
+
+    // Отверстие с буртиком: кольцо читается как деталь, а не как точка.
+    g.setColour (stroke.withAlpha (0.35f));
+    g.drawEllipse (c.x - R * 0.20f, c.y - R * 0.20f, R * 0.40f, R * 0.40f, 1.2f);
+    g.setColour (stroke);
+    g.fillEllipse (c.x - R * 0.11f, c.y - R * 0.11f, R * 0.22f, R * 0.22f);
+
+    juce::ignoreUnused (rOut, rTip, tipHalf);
+}
+
+SettingsButton::SettingsButton() : juce::Button ("settings")
+{
+    setTitle ("Settings");
+    setTooltip ("Settings: theme and plugin options");
+    onClick = nullptr;
+    ThemeManager::get().add (this);
+}
+
+SettingsButton::~SettingsButton() { ThemeManager::get().remove (this); }
+
+void SettingsButton::applyTheme (const Theme&) { repaint(); }
+
+void SettingsButton::mouseUp (const juce::MouseEvent& e)
+{
+    juce::Button::mouseUp (e);
+    if (! e.mouseWasDraggedSinceMouseDown() && isEnabled())
+        if (onClick) onClick();
+}
+
+void SettingsButton::paintButton (juce::Graphics& g, bool over, bool down)
+{
+    const auto t = ThemeManager::get().getTheme();
+    const auto plate = SurgeLookAndFeel::buttonPlate (*this);
+
+    // Плитка как у всех кнопок: шестерёнка — такая же кнопка, не значок.
+    juce::ColourGradient bg (t.btn.brighter (over ? 0.18f : 0.05f), plate.getX(), plate.getY(),
+                             t.btn.darker (down ? 0.35f : 0.10f), plate.getX(), plate.getBottom(), false);
+    g.setGradientFill (bg);
+    g.fillRoundedRectangle (plate, 7.0f);
+    g.setColour (cardOpen ? t.trem : t.stroke);
+    g.drawRoundedRectangle (plate, 7.0f, cardOpen ? 1.8f : 1.0f);
+    g.setColour (t.metalHi.withAlpha (0.08f));
+    g.drawRoundedRectangle (plate.reduced (1.5f), 6.0f, 1.0f);
+
+    const float side = juce::jmin (plate.getWidth(), plate.getHeight());
+    const auto icon = plate.withSizeKeepingCentre (side * 0.66f, side * 0.66f);
+    drawGear (g, icon, t.text.withAlpha (over ? 1.0f : 0.86f), t.btn.darker (0.35f));
+}
+} // namespace surge
