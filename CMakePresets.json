@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "juce-shared",
+      "hidden": true,
+      "description": "Общий чек-аут JUCE: /home/omega9/src/JUCE, без FetchContent",
+      "cacheVariables": {
+        "JUCE_DIR": "/home/omega9/src/JUCE",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release, общий JUCE (Ninja)",
+      "inherits": "juce-shared",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug, общий JUCE (Ninja)",
+      "inherits": "juce-shared",
+      "generator": "Ninja",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" },
+      "binaryDir": "${sourceDir}/build-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "fetch",
+      "displayName": "Release, JUCE через FetchContent (как раньше)",
+      "inherits": "juce-shared",
+      "generator": "Ninja",
+      "cacheVariables": { "JUCE_DIR": "" },
+      "binaryDir": "${sourceDir}/build",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "release", "configurePreset": "release" },
+    { "name": "debug",   "configurePreset": "debug" },
+    { "name": "fetch",   "configurePreset": "fetch" }
+  ]
+}
