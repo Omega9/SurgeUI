@@ -24,6 +24,21 @@ public:
     /** Optional lookup: keys that should render as marked. */
     std::function<bool (int note)> isMarked;
 
+    /** What a key is doing right now. Held and recorded are looked up per
+        key, so a plugin can show chords that the keyboard itself never
+        pressed. Active is the one key that currently owns the slot. */
+    struct KeyState
+    {
+        bool held     = false;   // note is down (an F-key being held)
+        bool sounding = false;   // this pitch is part of the output chord
+        bool recorded = false;   // this pitch is in the chord being recorded
+        bool active   = false;   // currently selected slot / key
+    };
+
+    /** Optional lookup: full state of a key. Takes precedence over isMarked
+        for colouring; isMarked is still used so older callers keep working. */
+    std::function<KeyState (int note)> keyState;
+
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
@@ -42,6 +57,8 @@ private:
     juce::Rectangle<float> whiteKeyArea (int note) const;
     juce::Rectangle<float> blackKeyArea (int note) const;
     void setHeld (int note);
+    KeyState stateOf (int note) const;
+    static juce::Colour treadge (juce::Colour c);
 
     Theme theme = Theme::clinical();
     int lowestKey = 36;

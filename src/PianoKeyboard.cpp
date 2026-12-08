@@ -132,6 +132,20 @@ void PianoKeyboard::mouseMove (const juce::MouseEvent& e)
 
 void PianoKeyboard::mouseExit (const juce::MouseEvent&) { hoveredNote = -1; repaint(); }
 
+PianoKeyboard::KeyState PianoKeyboard::stateOf (int note) const
+{
+    KeyState st;
+    if (note < 0 || note > 127) return st;
+    st.held = pressed[(size_t) note] || note == heldNote;
+    if (keyState) return keyState (note);
+    return st;
+}
+
+juce::Colour PianoKeyboard::treadge (juce::Colour c)
+{
+    return c.getPerceivedBrightness() > 0.5f ? c.darker (0.55f) : c.brighter (0.35f);
+}
+
 void PianoKeyboard::paint (juce::Graphics& g)
 {
     const float w = keyWidth();
@@ -140,21 +154,52 @@ void PianoKeyboard::paint (juce::Graphics& g)
         const int n = lowestKey + i;
         if (isBlack (n)) continue;
         auto r = whiteKeyArea (n);
-        const bool down = pressed[(size_t) n];
+        const auto st = stateOf (n);
+        const bool down = st.held;
         const bool marked = isMarked && isMarked (n);
-        const auto base = down ? theme.keyWhite.darker (0.22f) : theme.keyWhite;
-        g.setColour (base);
+
+        // Three independent signals, each with its own cue so they never mix:
+        //   sounding  — the pitch is in the output chord (pan-coloured top)
+        //   recorded  — the pitch is being recorded (warn-coloured top)
+        //   active    — the slot owning this key (bright F-key mark)
+        juce::Colour top = down ? theme.keyWhite.darker (0.22f) : theme.keyWhite;
+        if (st.sounding) top = marked ? theme.trem.withMultipliedBrightness (0.80f)
+                                      : theme.pan.withMultipliedBrightness (0.88f);
+        if (st.recorded) top = theme.warn.withMultipliedBrightness (0.92f);
+
+        if (marked || st.active || st.sounding || st.recorded)
+        {
+            const auto bottom = top.darker (st.active ? 0.16f : 0.10f);
+            juce::ColourGradient grad (top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false);
+            g.setGradientFill (grad);
+        }
+        else
+        {
+            g.setColour (top);
+        }
         g.fillRect (r);
+
         g.setColour (theme.stroke.withAlpha (0.9f));
         g.drawRect (r, 1.0f);
         g.setColour (theme.metalHi.withAlpha (0.35f));
         g.drawLine (r.getX() + 2, r.getY() + 1, r.getRight() - 2, r.getY() + 1);
+
         if (marked)
         {
-            g.setColour (theme.trem);
+            g.setColour (st.active ? theme.trem : theme.trem.withMultipliedBrightness (0.66f));
             g.fillRect (juce::Rectangle<float> (r.getX() + 4, r.getBottom() - 7, r.getWidth() - 8, 4));
         }
-        if (n == hoveredNote || n == heldNote)
+        if (st.recorded)
+        {
+            g.setColour (theme.warn);
+            g.fillRect (r.withHeight (3.0f));
+        }
+        if (st.active)
+        {
+            g.setColour (theme.trem);
+            g.drawRect (r.reduced (0.5f), 1.5f);
+        }
+        if (n == hoveredNote || down)
         {
             g.setColour (theme.trem.withAlpha (0.12f));
             g.fillRect (r);
@@ -165,17 +210,29 @@ void PianoKeyboard::paint (juce::Graphics& g)
         const int n = lowestKey + i;
         if (! isBlack (n)) continue;
         auto r = blackKeyArea (n);
-        const bool down = pressed[(size_t) n];
-        juce::ColourGradient grad (down ? theme.keyBlack.brighter (0.25f) : theme.keyBlack.brighter (0.12f),
-                                   r.getX(), r.getY(),
-                                   theme.keyBlack.darker (0.4f), r.getRight(), r.getBottom(), false);
+        const auto st = stateOf (n);
+        const bool down = st.held;
+        const bool marked = isMarked && isMarked (n);
+
+        juce::Colour top = down ? theme.keyBlack.brighter (0.25f) : theme.keyBlack.brighter (0.12f);
+        if (marked)      top = st.active ? theme.trem.darker (0.30f) : theme.trem.darker (0.58f);
+        if (st.sounding) top = marked ? theme.trem.darker (0.30f) : theme.pan.darker (0.45f);
+        if (st.recorded) top = theme.warn.darker (0.25f);
+
+        juce::ColourGradient grad (top, r.getX(), r.getY(),
+                                   top.darker (0.35f), r.getRight(), r.getBottom(), false);
         g.setGradientFill (grad);
         g.fillRect (r);
-        g.setColour (theme.metalLo);
+        g.setColour (marked || st.active || st.sounding ? treadge (top) : theme.metalLo);
         g.drawRect (r, 1.0f);
         g.setColour (theme.metalHi.withAlpha (0.16f));
         g.drawLine (r.getX() + 2, r.getY() + 1, r.getRight() - 2, r.getY() + 1);
-        if (n == heldNote)
+        if (st.recorded)
+        {
+            g.setColour (theme.warn);
+            g.fillRect (r.withHeight (3.0f));
+        }
+        if (down)
         {
             g.setColour (theme.trem.withAlpha (0.35f));
             g.fillRect (r.reduced (2.0f));
