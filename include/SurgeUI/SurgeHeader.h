@@ -1,0 +1,73 @@
+#pragma once
+
+#include <SurgeUI/HIG.h>
+#include <SurgeUI/Theme.h>
+
+#include <vector>
+
+namespace surge
+{
+/** The header strip every SurgeUI plugin shares.
+
+    A plugin supplies a title, a subtitle and a list of actions; geometry and
+    painting come from HIG, so two different plugins are recognisably the same
+    family. The component owns no buttons: it places the components the plugin
+    registers, keeping their callbacks with the plugin.
+
+    Painting is also available statically (`drawChrome`) for hosts that keep
+    their own component tree — the demo does, because its header takes part in
+    the layout editor. Either way the pixels come from one place. */
+class SurgeHeader : public juce::Component, public ThemeAware
+{
+public:
+    SurgeHeader();
+    ~SurgeHeader() override;
+
+    void setTitle (const juce::String& text);
+    void setSubtitle (const juce::String& text);
+    const juce::String& getTitle() const noexcept { return titleText; }
+    const juce::String& getSubtitle() const noexcept { return subtitleText; }
+
+    /** Registers a button for the next free slot, counted from the right.
+        The header does not take ownership and does not delete the button. */
+    void addAction (HIG::Action action, juce::Component& button);
+
+    /** Registers a button in an explicit slot; use it for a gap in the run
+        (the A/B pair and the undo/redo pair sit in their own groups). */
+    void addAction (HIG::Action action, juce::Component& button, int slotIndex);
+
+    /** Bounds of the title block, in this component's coordinates. */
+    juce::Rectangle<int> titleBounds() const;
+
+    void applyTheme (const Theme&) override;
+    void resized() override;
+    void paint (juce::Graphics&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+
+    /** Called when the title itself is clicked (About in every plugin). */
+    std::function<void()> onTitleClick;
+
+    /** Strip, rule, title and subtitle. `area` is the header rect; the method
+        draws only inside it and never touches the rest of the window. */
+    static void drawChrome (juce::Graphics&, juce::Rectangle<int> area,
+                            const Theme&, const juce::String& title,
+                            const juce::String& subtitle);
+
+    /** Font of the title for a given strip height — the same rule TrePan
+        uses, so the title keeps its weight when the window is short. */
+    static juce::Font titleFontFor (int blockHeight);
+
+private:
+    struct Entry
+    {
+        HIG::Action action;
+        juce::Component* button = nullptr;
+        int slot = 0;
+    };
+
+    std::vector<Entry> entries;
+    juce::String titleText, subtitleText;
+    Theme theme;
+    int nextSlot = 0;
+};
+} // namespace surge

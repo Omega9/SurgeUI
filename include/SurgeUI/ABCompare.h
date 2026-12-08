@@ -34,7 +34,7 @@ public:
     static Zones zonesFor (juce::Rectangle<float> bounds);
 
 private:
-    Theme theme = Theme::clinical();
+    Theme theme = Theme::defaultTheme();
     int active = 0;
 };
 } // namespace surge

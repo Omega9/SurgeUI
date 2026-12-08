@@ -1,0 +1,44 @@
+{
+  "name": "images (картинки + тёплая палитра)",
+  "colours": {
+    "bg": "#171410",
+    "panel": "#221d17",
+    "panelHi": "#2d261e",
+    "stroke": "#43392c",
+    "divider": "#3a3126",
+    "text": "#e8dcc6",
+    "textDim": "#9c8f78",
+    "metalHi": "#cdc2ad",
+    "metalLo": "#120f0b",
+    "track": "#100d09",
+    "fill": "#9a8d76",
+    "grip": "#c0b49c",
+    "btn": "#312a20",
+    "btnHi": "#443a2a",
+    "glass": "#0d0b08",
+    "trem": "#d8b06a",
+    "pan": "#a29274",
+    "dop": "#c07a4e",
+    "active": "#e0bd7c",
+    "ledOff": "#3d3428",
+    "ledOn": "#b8c47a",
+    "keyWhite": "#d8cbb0",
+    "keyBlack": "#1e1a14",
+    "selection": "#443a2a",
+    "scrollThumb": "#6a5d49",
+    "menuHighlight": "#443a2a"
+  },
+  "fonts": {
+    "fontTitle": [
+      "DejaVu Serif",
+      1.0
+    ],
+    "fontBody": [
+      "DejaVu Sans",
+      1.0
+    ]
+  },
+  "images": {
+    "knob": "icons/knob.png"
+  }
+}

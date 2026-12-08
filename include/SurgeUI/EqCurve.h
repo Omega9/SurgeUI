@@ -46,7 +46,7 @@ private:
     int nodeAt (juce::Point<float>) const;
     float magnitudeDb (float hz) const;
 
-    Theme theme = Theme::clinical();
+    Theme theme = Theme::defaultTheme();
     std::array<Band, numBands> bands {};
     float minFreq = 20.0f, maxFreq = 20000.0f, maxGain = 18.0f;
     int dragging = -1;

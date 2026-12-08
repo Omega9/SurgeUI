@@ -2,27 +2,25 @@
 
 namespace surge
 {
-juce::Font Defaults::titleFontFor (int blockHeight)
+juce::Font Defaults::titleFontFor (int blockHeight, const Theme& th)
 {
     const auto size = juce::jlimit (titleMin, titleMax,
                                     (float) blockHeight * titleRatio);
-    return juce::Font (juce::FontOptions (titleFont, size, juce::Font::bold));
+    return th.font ("title", size, true);
 }
 
-juce::Font Defaults::cardTitleFont()
+juce::Font Defaults::titleFontFor (int blockHeight)
 {
-    return juce::Font (juce::FontOptions ("DejaVu Serif", 20.0f, juce::Font::bold));
+    return titleFontFor (blockHeight, ThemeManager::get().getTheme());
 }
 
-juce::Font Defaults::cardBodyFont()
-{
-    return juce::Font (juce::FontOptions().withName ("DejaVu Sans").withHeight (12.0f));
-}
+juce::Font Defaults::cardTitleFont (const Theme& th) { return th.font ("title", 20.0f, true); }
+juce::Font Defaults::cardBodyFont  (const Theme& th) { return th.font ("body",  12.0f); }
+juce::Font Defaults::cardLinkFont  (const Theme& th) { return th.font ("body",  13.0f); }
 
-juce::Font Defaults::cardLinkFont()
-{
-    return juce::Font (juce::FontOptions().withName ("DejaVu Sans").withHeight (13.0f));
-}
+juce::Font Defaults::cardTitleFont() { return cardTitleFont (ThemeManager::get().getTheme()); }
+juce::Font Defaults::cardBodyFont()  { return cardBodyFont  (ThemeManager::get().getTheme()); }
+juce::Font Defaults::cardLinkFont()  { return cardLinkFont  (ThemeManager::get().getTheme()); }
 
 juce::Rectangle<int> Defaults::titleArea()
 {

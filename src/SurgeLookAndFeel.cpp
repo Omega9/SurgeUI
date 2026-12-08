@@ -1,10 +1,11 @@
 #include <SurgeUI/SurgeLookAndFeel.h>
+#include <juce_gui_extra/juce_gui_extra.h>
 
 namespace surge
 {
 SurgeLookAndFeel::SurgeLookAndFeel()
 {
-    active = Theme::clinical();
+    active = Theme::defaultTheme();
     ThemeManager::get().add (this);
 }
 
@@ -12,11 +13,23 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
 {
     active = t;
 
+    // Светлая тема (кафель): металл не может светиться — он должен быть
+    // контуром. Определяем по яркости фона, а не по имени темы: имя
+    // свободное, яркость — свойство палитры.
+    lightTheme = t.bg.getPerceivedBrightness() > 0.55f;
+    if (lightTheme)
+    {
+        active.metalHi = t.metalHi.darker (0.05f);
+        active.metalLo = t.text.interpolatedWith (t.metalLo, 0.35f);
+        active.glass = t.panel;
+        active.keyWhite = t.panelHi;
+    }
+
     // Sliders, text boxes and drop-downs read their colours from the theme,
     // not from LookAndFeel_V4 defaults (that is where the system blue came
     // from: thumb, track and the outline of a text box).
     setColour (juce::Slider::thumbColourId,                 t.metalHi.withAlpha (0.85f));
-    setColour (juce::Slider::trackColourId,                 t.trem.withAlpha (0.85f));
+    setColour (juce::Slider::trackColourId,                 t.grip.withAlpha (0.55f));
     setColour (juce::Slider::backgroundColourId,            t.track);
     setColour (juce::Slider::rotarySliderFillColourId,      t.trem);
     setColour (juce::Slider::rotarySliderOutlineColourId,   t.metalLo);
@@ -24,11 +37,11 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::Slider::textBoxBackgroundColourId,     t.panel);
     setColour (juce::Slider::textBoxHighlightColourId,      t.trem.withAlpha (0.35f));
     setColour (juce::Slider::textBoxOutlineColourId,        t.stroke);
-    setColour (juce::TextEditor::backgroundColourId,        t.panel);
+    setColour (juce::TextEditor::backgroundColourId,        t.panelHi.darker (0.35f));
     setColour (juce::TextEditor::textColourId,              t.text);
     setColour (juce::TextEditor::highlightColourId,         t.trem.withAlpha (0.35f));
     setColour (juce::TextEditor::outlineColourId,           t.stroke);
-    setColour (juce::TextEditor::focusedOutlineColourId,    t.trem.withAlpha (0.8f));
+    setColour (juce::TextEditor::focusedOutlineColourId,    t.stroke.brighter (0.35f));
     setColour (juce::TextButton::buttonColourId,            t.btn);
     setColour (juce::TextButton::buttonOnColourId,          t.btnHi);
     setColour (juce::TextButton::textColourOffId,           t.text);
@@ -37,7 +50,7 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::ComboBox::textColourId,                t.text);
     setColour (juce::ComboBox::outlineColourId,             t.stroke);
     setColour (juce::ComboBox::arrowColourId,               t.textDim);
-    setColour (juce::ComboBox::focusedOutlineColourId,      t.trem.withAlpha (0.55f));
+    setColour (juce::ComboBox::focusedOutlineColourId,      t.stroke.brighter (0.35f));
     setColour (juce::PopupMenu::backgroundColourId,         t.panelHi);
     setColour (juce::PopupMenu::textColourId,               t.text);
     setColour (juce::PopupMenu::highlightedBackgroundColourId, t.trem.withAlpha (0.28f));
@@ -55,7 +68,43 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::ScrollBar::trackColourId,              t.track);
     setColour (juce::ListBox::backgroundColourId,           t.panel);
     setColour (juce::ListBox::outlineColourId,              t.stroke);
-    setColour (juce::TextEditor::backgroundColourId,        t.panel);
+    setColour (juce::TextEditor::backgroundColourId,        t.panelHi.darker (0.35f));
+
+    // Выделение в списках и таблицах, бегунок прокрутки и подсветка меню:
+    // без них ListBox/ScrollBar/ComboBox брали системно-синие цвета,
+    // которые в этой палитре читались как чужеродные.
+    setColour (juce::ListBox::textColourId,                 t.text);
+    setColour (juce::TextEditor::highlightedTextColourId,   t.text);
+    setColour (juce::PopupMenu::backgroundColourId,         t.panelHi);
+    setColour (juce::PopupMenu::headerTextColourId,         t.textDim);
+    setColour (juce::ProgressBar::backgroundColourId,       t.track.brighter (0.09f));
+    setColour (juce::ProgressBar::foregroundColourId,       t.grip);
+    setColour (juce::ColourSelector::backgroundColourId,    t.panel);
+    setColour (juce::ColourSelector::labelTextColourId,     t.text);
+    setColour (juce::TreeView::backgroundColourId,          t.panel);
+    setColour (juce::TextButton::textColourOffId,           t.text);
+    setColour (juce::ListBox::outlineColourId,              t.stroke);
+    setColour (juce::ScrollBar::thumbColourId,              t.scrollThumb);
+    setColour (juce::ScrollBar::trackColourId,              t.track);
+
+    // setColour только записывает цвета внутрь LookAndFeel. Уже созданные
+    // компоненты держат собственный кэш и о смене не узнают — им нужен
+    // lookAndFeelChanged(). Desktop::getComponents() даёт только окна
+    // верхнего уровня, поэтому обходим всё дерево рекурсивно.
+    for (int i = 0; i < juce::Desktop::getInstance().getNumComponents(); ++i)
+        if (auto* comp = juce::Desktop::getInstance().getComponent (i))
+            notifyThemeChanged (*comp);
+}
+
+void SurgeLookAndFeel::notifyThemeChanged (juce::Component& c) const
+{
+    if (&c.getLookAndFeel() == this)
+        c.sendLookAndFeelChange();
+
+    for (auto* child : c.getChildren())
+        notifyThemeChanged (*child);
+
+    c.repaint();
 }
 
 void SurgeLookAndFeel::paintPlate (juce::Graphics& g, juce::Rectangle<float> r) const
@@ -68,7 +117,7 @@ void SurgeLookAndFeel::paintPlate (juce::Graphics& g, juce::Rectangle<float> r) 
     g.drawRoundedRectangle (r.reduced (0.5f), metrics.plateRadius, 1.0f);
     g.setColour (active.metalHi.withAlpha (0.06f));
     g.drawRoundedRectangle (r.reduced (1.5f), metrics.plateRadius - 1.0f, 1.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.10f));
+    g.setColour (active.metalLo.withAlpha (0.22f));
     g.fillEllipse (r.getX() - r.getWidth() * 0.18f, r.getBottom() - r.getHeight() * 0.42f,
                    r.getWidth() * 0.55f, r.getHeight() * 0.50f);
 }
@@ -100,15 +149,28 @@ void SurgeLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
     const float bodyR = arcR - arcW * (1.0f + metrics.knobBodyInset);
     if (bodyR > 3.0f)
     {
+        // Тема может прислать готовую картинку ручки ("images": {"knob": ...}).
+        // Тогда тело, фаска и блик не рисуются: спрайт уже содержит материал.
+        if (const auto img = themeImage ("knob"); img.isValid())
+        {
+            const auto side2 = bodyR * 2.0f;
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.drawImage (img, cx - bodyR, cy - bodyR, side2, side2,
+                         0, 0, img.getWidth(), img.getHeight());
+        }
+        else
+        {
         const juce::Rectangle<float> body (cx - bodyR, cy - bodyR, bodyR * 2, bodyR * 2);
-        juce::ColourGradient metal (active.metalHi.withAlpha (0.16f), body.getX(), body.getY(),
-                                    active.metalLo.withAlpha (0.55f), body.getRight(), body.getBottom(), false);
+        juce::ColourGradient metal (active.metalHi.withAlpha (lightTheme ? 0.85f : 0.16f),
+                                    body.getX(), body.getY(),
+                                    active.metalLo.withAlpha (lightTheme ? 0.40f : 0.55f),
+                                    body.getRight(), body.getBottom(), false);
         g.setGradientFill (metal);
         g.fillEllipse (body);
         g.setColour (active.stroke.brighter (0.12f));
         g.drawEllipse (body.reduced (0.5f), 1.0f);
-        g.setColour (active.metalLo.withAlpha (0.35f));
-        g.fillEllipse (body.reduced (bodyR * 0.30f));
+        g.setColour (active.metalLo.withAlpha (lightTheme ? 0.22f : 0.35f));
+        g.fillEllipse (body.reduced (bodyR * (lightTheme ? 0.46f : 0.30f)));
 
         juce::Path spec;
         spec.addCentredArc (cx, cy, bodyR - 0.8f, bodyR - 0.8f, 0.0f,
@@ -116,6 +178,7 @@ void SurgeLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
                             juce::MathConstants<float>::pi * 1.55f, true);
         g.setColour (active.metalHi.withAlpha (0.42f));
         g.strokePath (spec, juce::PathStrokeType (1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
     }
 
     const float pOut = bodyR * 0.96f, pIn = bodyR * 0.42f;
@@ -127,29 +190,163 @@ void SurgeLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
     g.drawLine (px0, py0, px1, py1, 2.0f);
 }
 
+// Картинка темы для элемента. Пустой Image значит «рисуй процедурно».
+// Кэш сбрасывается при смене темы: файлы читаются один раз, а не на кадр.
+juce::Image SurgeLookAndFeel::themeImage (const juce::String& element) const
+{
+    if (imageCacheTheme != active.name)
+    {
+        imageCache.clear();
+        imageCacheTheme = active.name;
+    }
+
+    if (auto it = imageCache.find (element); it != imageCache.end())
+        return it->second;
+
+    juce::Image img;
+    if (const auto f = active.imageFor (element); f.existsAsFile())
+        if (auto parsed = juce::ImageFileFormat::loadFrom (f); parsed.isValid())
+            img = parsed;
+
+    imageCache[element] = img;
+    return img;
+}
+
+// Один кругляш на всё: свитч, чекбокс и ручка слайдера. Шар с тёмной
+// фаской, металлическим градиентом и светлым бликом сверху.
+void SurgeLookAndFeel::paintKnobBall (juce::Graphics& g, juce::Rectangle<float> area,
+                                      bool on, bool hot) const
+{
+    // Те же константы, что у шара в свитче: 0.55 → 0.85 металла и фаска
+    // tickColourId. Иначе чекбокс и слайдер выглядели светлее и жестянее
+    // свитча, который читается как латунь.
+    juce::ColourGradient kg (active.metalHi.withAlpha (hot ? 0.85f : 0.55f),
+                             area.getX(), area.getY(),
+                             active.metalLo.withAlpha (0.85f),
+                             area.getRight(), area.getBottom(), false);
+    g.setGradientFill (kg);
+    g.fillEllipse (area);
+    g.setColour (on ? active.trem : active.textDim.withAlpha (0.5f));
+    g.drawEllipse (area.reduced (0.5f), 1.0f);
+}
+
 void SurgeLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool hover, bool)
 {
-    auto area = b.getLocalBounds().toFloat().reduced (0.5f);
-    const float h = area.getHeight(), r = h * 0.5f;
-    g.setColour (active.metalLo.withAlpha (0.75f));
+    // Два разных вида у одного класса ToggleButton:
+    //   • свитч — когда у кнопки есть текст-подпись рядом (панели модулей):
+    //     жёлоб фиксированной ширины и шар, как в TrePan;
+    //   • чекбокс — когда это Radio/Option в группе: кольцо и шар внутри,
+    //     подпись справа от кольца.
+    // Раньше жёлоб растягивался на всю ширину 90 px и чекбокс читался
+    // как две капсулы подряд. Ниже ширина для чекбокса ограничена.
+
+    auto bounds = b.getLocalBounds().toFloat();
+
+    // Свитч — компактная кнопка (ширина не больше четырёх высот).
+    // Чекбокс — широкая строка с подписью справа.
+    const bool isSwitch = bounds.getWidth() <= bounds.getHeight() * 4.0f;
+
+    if (isSwitch)
+    {
+        // Голый свитч без подписи: жёлоб на всю доступную ширину.
+        drawSwitch (g, bounds, b.getToggleState(), hover, b);
+        return;
+    }
+
+    // Чекбокс: кольцо + шар слева, подпись справа.
+    const float side = juce::jmin (bounds.getHeight() - 2.0f, 16.0f);
+    auto ring = juce::Rectangle<float> (side, side).withCentre (
+        {bounds.getX() + side * 0.5f + 1.0f, bounds.getCentreY()});
+
+    g.setColour (lightTheme ? active.track
+                            : active.metalLo.withAlpha (0.70f));
+    g.fillEllipse (ring);
+    g.setColour (b.getToggleState() ? active.grip
+                                    : active.stroke.brighter (hover ? 0.30f : 0.10f));
+    g.drawEllipse (ring.reduced (0.5f), 1.3f);
+
+    if (b.getToggleState())
+    {
+        const float ball = side - 5.0f;
+        paintKnobBall (g, juce::Rectangle<float> (ball, ball).withCentre (ring.getCentre()),
+                       true, hover);
+    }
+
+    g.setColour (b.findColour (juce::ToggleButton::textColourId));
+    g.setFont (active.font ("body", juce::jmin (14.0f, bounds.getHeight() * 0.68f)));
+    g.drawFittedText (b.getButtonText(),
+                      b.getLocalBounds().withTrimmedLeft (juce::roundToInt (side) + 8)
+                                         .withTrimmedRight (2),
+                      juce::Justification::centredLeft, 1);
+}
+
+void SurgeLookAndFeel::drawSwitch (juce::Graphics& g, juce::Rectangle<float> area,
+                                   bool on, bool hover, const juce::ToggleButton& b) const
+{
+    // Дословно из TrePan: углублённый жёлоб, металлический «качающийся»
+    // кругляш и тусклая латунная точка на зажжённой стороне.
+    area = area.reduced (0.5f);
+    const float h = area.getHeight();
+    const float r = h * 0.5f;
+
+    g.setColour (lightTheme ? active.track
+                            : active.metalLo.withAlpha (0.75f));
     g.fillRoundedRectangle (area, r);
-    g.setColour (active.stroke.brighter (hover ? 0.30f : 0.10f));
+    g.setColour (lightTheme ? active.stroke
+                            : active.stroke.brighter (hover ? 0.30f : 0.10f));
     g.drawRoundedRectangle (area, r, 1.0f);
+    if (lightTheme)
+    {
+        // Внутренняя тень: на белом жёлоб без неё выглядит наклейкой.
+        g.setColour (active.metalLo.withAlpha (hover ? 0.18f : 0.10f));
+        g.drawRoundedRectangle (area.reduced (1.0f, 2.0f), r - 1.0f, 1.0f);
+    }
 
     const float knobR = r - 2.0f;
-    const bool on = b.getToggleState();
     const float knobX = on ? area.getRight() - r : area.getX() + r;
-    const juce::Rectangle<float> knob (knobX - knobR, area.getCentreY() - knobR, knobR * 2, knobR * 2);
+    const juce::Rectangle<float> knob (knobX - knobR, area.getCentreY() - knobR,
+                                       knobR * 2.0f, knobR * 2.0f);
+
     juce::ColourGradient kg (active.metalHi.withAlpha (0.55f), knob.getX(), knob.getY(),
-                             active.metalLo.withAlpha (0.85f), knob.getRight(), knob.getBottom(), false);
+                             active.metalLo.withAlpha (lightTheme ? 0.95f : 0.85f),
+                             knob.getRight(), knob.getBottom(), false);
     g.setGradientFill (kg);
     g.fillEllipse (knob);
-    g.setColour (on ? active.trem : active.textDim.withAlpha (0.5f));
+    g.setColour (on ? b.findColour (juce::ToggleButton::tickColourId)
+                    : active.textDim.withAlpha (0.5f));
     g.drawEllipse (knob.reduced (0.5f), 1.0f);
+
     if (on)
     {
         g.setColour (active.trem.withAlpha (0.65f));
         g.fillEllipse (area.getRight() - 4.0f, area.getCentreY() - 1.5f, 3.0f, 3.0f);
+    }
+}
+
+void SurgeLookAndFeel::drawTickBox (juce::Graphics& g, juce::Component& c,
+                                    float x, float y, float w, float h,
+                                    bool ticked, bool enabled,
+                                    bool hover, bool down)
+{
+    // Вызывается только из V4-пути (CheckBox и подобные): кольцо с шаром.
+    juce::ignoreUnused (down, enabled, c);
+    if (w <= 0.0f || h <= 0.0f) return;
+
+    const float side = juce::jmin (w, h);
+    auto ring = juce::Rectangle<float> (side, side).withCentre (
+        juce::Point<float> (x + w * 0.5f, y + h * 0.5f));
+
+    g.setColour (lightTheme ? active.track
+                            : active.metalLo.withAlpha (0.70f));
+    g.fillEllipse (ring);
+    g.setColour (ticked ? active.grip : active.stroke.brighter (hover ? 0.30f : 0.10f));
+    g.drawEllipse (ring.reduced (0.5f), 1.3f);
+
+    if (ticked)
+    {
+        const float ball = side - 5.0f;
+        paintKnobBall (g, juce::Rectangle<float> (ball, ball).withCentre (ring.getCentre()),
+                       true, hover);
     }
 }
 
@@ -185,28 +382,18 @@ void SurgeLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w,
     auto track = vertical ? area.withSizeKeepingCentre (trackH, area.getHeight() - 8.0f)
                           : area.withSizeKeepingCentre (area.getWidth() - 8.0f, trackH);
 
-    // Filled part: theme accent, but low-key — a slider is a control, not the
-    // focus of the row.
+    // Заполненная часть — латунь из палитры (grip), а не trem: жёлтый
+    // акцент модуля на нейтральном ползунке читался как чужой цвет.
     auto filled = vertical ? track.withTop (pos) : track.withRight (pos);
-    g.setColour (active.trem.withMultipliedAlpha (0.62f));
+    g.setColour (active.grip.withMultipliedAlpha (0.55f));
     g.fillRoundedRectangle (filled, trackH * 0.5f);
 
-    // Small flat grip: 8 px wide, 16 px tall, metal with a dark outline. The
-    // previous 22 px sphere swallowed the whole 64 px row.
-    const float gripW = vertical ? 14.0f : 8.0f;
-    const float gripH = vertical ? 8.0f : 16.0f;
+    // Ручка слайдера — тот же кругляш, что в свитче и чекбоксе.
+    const float d = juce::jmax (12.0f, juce::jmin (area.getHeight() - 4.0f, 16.0f));
     const auto centre = vertical ? juce::Point<float> (area.getCentreX(), pos)
                                  : juce::Point<float> (pos, area.getCentreY());
-    auto grip = juce::Rectangle<float> (gripW, gripH).withCentre (centre);
     const bool hot = slider.isMouseOverOrDragging();
-    juce::ColourGradient kg (active.metalHi.withAlpha (hot ? 0.95f : 0.80f), grip.getX(), grip.getY(),
-                             active.grip.darker (0.55f), grip.getRight(), grip.getBottom(), false);
-    g.setGradientFill (kg);
-    g.fillRoundedRectangle (grip, 2.5f);
-    g.setColour (hot ? active.text.withAlpha (0.75f) : active.metalLo.withAlpha (0.85f));
-    g.drawRoundedRectangle (grip.reduced (0.5f), 2.5f, 1.0f);
-    g.setColour (active.metalHi.withAlpha (0.35f));
-    g.drawLine (grip.getX() + 2.5f, grip.getCentreY(), grip.getRight() - 2.5f, grip.getCentreY(), 1.0f);
+    paintKnobBall (g, juce::Rectangle<float> (d, d).withCentre (centre), true, hot);
 }
 
 juce::Rectangle<float> SurgeLookAndFeel::buttonPlate (const juce::Button& b)
@@ -235,12 +422,64 @@ void SurgeLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b,
     // границах компонента: иначе квадратная кнопка шапки читается криво.
     auto area = b.getLocalBounds().toFloat();
     auto plate = buttonPlate (b);
-    g.setFont (getTextButtonFont (b, (int) plate.getHeight()));
+    const auto text = b.getButtonText();
+
+    // Односимвольная кнопка (↺ ↶ ↷ ?) — глиф, а не слово: кегль ведём от
+    // плитки почти на всю её высоту, чтобы символы читались вровень с
+    // шестерёнкой (она занимает 0.66 плитки). Многосимвольный текст
+    // остаётся обычным и подгоняется по ширине.
+    const bool glyph = text.length() == 1
+                       && ! juce::CharacterFunctions::isLetterOrDigit (text[0]);
+
     g.setColour (b.findColour (juce::TextButton::textColourOffId)
                      .withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.5f));
-    g.drawFittedText (b.getButtonText(), plate.toNearestInt(),
-                      juce::Justification::centred, 1);
+
+    if (glyph)
+    {
+        g.setFont (active.font ("body",
+                                juce::jlimit (15.0f, 30.0f, (float) plate.getHeight() * 0.92f),
+                                true));
+        g.drawText (text, plate.toNearestInt(), juce::Justification::centred, false);
+    }
+    else
+    {
+        g.setFont (getTextButtonFont (b, (int) plate.getHeight()));
+        g.drawFittedText (text, plate.toNearestInt(), juce::Justification::centred, 1);
+    }
     juce::ignoreUnused (area);
+}
+
+void SurgeLookAndFeel::drawProgressBar (juce::Graphics& g, juce::ProgressBar& bar,
+                                        int width, int height, double progress,
+                                        const juce::String& textToShow)
+{
+    // Жёлоб как у дорожки слайдера: тёмное гнездо на 1 px рамки stroke.
+    auto bounds = juce::Rectangle<float> (0.0f, 0.0f, (float) width, (float) height).reduced (0.5f);
+    const float radius = (float) height * 0.5f;
+
+    g.setColour (active.track.brighter (0.09f));
+    g.fillRoundedRectangle (bounds, radius);
+    g.setColour (active.stroke);
+    g.drawRoundedRectangle (bounds, radius, 1.0f);
+
+    // Заполнение — латунь grip, как заполненная часть слайдера. Никакого
+    // системного синего: цвет берём из палитры, а не из дефолтов V4.
+    if (progress > 0.0 && progress <= 1.0)
+    {
+        auto fill = bounds.reduced (1.0f);
+        fill.setWidth (juce::jmax (radius * 2.0f, fill.getWidth() * (float) progress));
+        g.setColour (active.grip.withMultipliedAlpha (0.72f));
+        g.fillRoundedRectangle (fill, fill.getHeight() * 0.5f);
+    }
+
+    if (textToShow.isNotEmpty())
+    {
+        g.setColour (active.text);
+        g.setFont (active.font ("body", (float) height * 0.58f));
+        g.drawText (textToShow, 0, 0, width, height, juce::Justification::centred, false);
+    }
+
+    juce::ignoreUnused (bar);
 }
 
 void SurgeLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox& box)
@@ -257,23 +496,25 @@ void SurgeLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height, b
     g.fillPath (tri);
 }
 
-juce::Font SurgeLookAndFeel::getLabelFont (juce::Label&)          { return juce::Font (juce::FontOptions (13.0f)); }
-juce::Font SurgeLookAndFeel::getComboBoxFont (juce::ComboBox&)    { return juce::Font (juce::FontOptions (13.0f)); }
-juce::Font SurgeLookAndFeel::getPopupMenuFont()                   { return juce::Font (juce::FontOptions (13.0f)); }
+// Все шрифты интерфейса идут через токены темы: семейство и множитель
+// кегля задаются в theme.json, поэтому почерк меняется без пересборки.
+juce::Font SurgeLookAndFeel::getLabelFont (juce::Label&)       { return active.font ("body", 13.0f); }
+juce::Font SurgeLookAndFeel::getComboBoxFont (juce::ComboBox&) { return active.font ("body", 13.0f); }
+juce::Font SurgeLookAndFeel::getPopupMenuFont()                { return active.font ("body", 13.0f); }
 
 juce::Font SurgeLookAndFeel::getTextButtonFont (juce::TextButton&, int height)
 {
-    // Квадратная кнопка шапки: символ масштабируется от высоты плитки,
-    // иначе «?» и шестерёнка читаются как мелкий текст в 40 px полях.
+    // Текстовая кнопка: кегль от высоты плитки. Крупные глифы шапки
+    // считает drawButtonText отдельно — здесь слово не должно раздуваться.
     const auto size = juce::jlimit (13.0f, 22.0f, (float) height * 0.5f);
-    return juce::Font (juce::FontOptions (size, juce::Font::bold));
+    return active.font ("body", size, true);
 }
 
 juce::Rectangle<int> SurgeLookAndFeel::getTooltipBounds (const juce::String& tipText,
                                                          juce::Point<int> screenPos,
                                                          juce::Rectangle<int> parentArea)
 {
-    const juce::Font f (juce::FontOptions ("DejaVu Sans", 11.0f, juce::Font::plain));
+    const juce::Font f (active.font ("body", 11.0f));
     const int maxW = juce::jmin (320, juce::jmax (80, parentArea.getWidth() - 20));
     juce::AttributedString as;
     as.append (tipText, f, active.text);
@@ -296,7 +537,7 @@ void SurgeLookAndFeel::drawTooltip (juce::Graphics& g, const juce::String& text,
     g.setColour (active.stroke);
     g.drawRoundedRectangle (0.5f, 0.5f, w - 1.0f, h - 1.0f, 4.0f, 1.0f);
     juce::AttributedString as;
-    as.append (text, juce::Font (juce::FontOptions ("DejaVu Sans", 11.0f, juce::Font::plain)), active.text);
+    as.append (text, active.font ("body", 11.0f), active.text);
     as.setWordWrap (juce::AttributedString::byWord);
     juce::TextLayout tl;
     tl.createLayout (as, (float) juce::jmax (10, w - 14));

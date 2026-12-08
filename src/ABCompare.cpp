@@ -25,15 +25,21 @@ void ABCompare::applyTheme (const Theme& t)
 
 ABCompare::Zones ABCompare::zonesFor (juce::Rectangle<float> r)
 {
+    // A и B — полные квадраты, стрелка узкая и ниже: она передаёт действие
+    // между слотами, а не выбирает своё состояние. Свободное место уходит
+    // в зазоры, поэтому внешняя ширина группы не меняется.
     r = r.reduced (0.5f);
-    const float gap = 2.0f;
-    const float inner = r.getWidth() - gap * 4.0f;
+    const float gap = 8.0f;
+    const float slot = juce::jmin (r.getHeight(), (r.getWidth() - gap * 2.0f) * 0.40f);
+    const float narrow = slot * 0.55f;
+    const float pad = juce::jmax (gap * 0.5f, (r.getWidth() - slot * 2.0f - narrow) / 4.0f);
+
     Zones z;
-    z.a = r.removeFromLeft (inner * 0.34f);
-    r.removeFromLeft (gap);
-    z.arrow = r.removeFromLeft (inner * 0.32f);
-    r.removeFromLeft (gap);
-    z.b = r;
+    z.a = r.removeFromLeft (slot);
+    r.removeFromLeft (pad);
+    z.arrow = r.removeFromLeft (narrow).withSizeKeepingCentre (narrow, slot * 0.74f);
+    r.removeFromLeft (pad);
+    z.b = r.removeFromLeft (slot);
     return z;
 }
 
@@ -50,7 +56,7 @@ void ABCompare::paint (juce::Graphics& g)
         g.setColour (on ? theme.trem : theme.stroke);
         g.drawRoundedRectangle (box.reduced (0.5f), 6.0f, on ? 1.8f : 1.0f);
         g.setColour (on ? theme.text : theme.textDim);
-        g.setFont (juce::Font (juce::FontOptions().withHeight (13.0f).withStyle ("Bold")));
+        g.setFont (theme.font ("body", juce::jlimit (13.0f, 20.0f, box.getHeight() * 0.42f), true));
         g.drawText (label, box, juce::Justification::centred, false);
     };
 
@@ -60,7 +66,7 @@ void ABCompare::paint (juce::Graphics& g)
     // Средняя кнопка — только стрелка направления копирования.
     // Находясь в A, она смотрит вправо (>): A уйдёт в B.
     // Находясь в B — влево (<): B уйдёт в A.
-    auto box = z.arrow.reduced (2.0f, 4.0f);
+    auto box = z.arrow;
     juce::ColourGradient bg (theme.btn.brighter (0.06f), box.getX(), box.getY(),
                              theme.btn.darker (0.16f), box.getX(), box.getBottom(), false);
     g.setGradientFill (bg);

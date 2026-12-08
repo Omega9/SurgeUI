@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <SurgeUI/Theme.h>
 
 namespace surge
 {
@@ -27,7 +28,6 @@ struct Defaults
     static constexpr float titleMin      = 30.0f;
     static constexpr float titleMax      = 50.0f;
     static constexpr float titleRatio    = 0.72f;  // blockHeight * ratio, clamped
-    static constexpr const char* titleFont = "DejaVu Serif";
 
     static constexpr int subtitleHeight  = 16;
     static constexpr int subtitleBottomGap = 26;
@@ -39,7 +39,15 @@ struct Defaults
     static constexpr int cardPaddingY    = 14;
     static constexpr float cardCorner    = 10.0f;
 
+    /** Шрифты берутся из темы: семейство и множитель кегля задаются в
+        theme.json, поэтому почерк интерфейса меняется без пересборки.
+        Аргумент `th` — активная тема; без него используется та, что стоит
+        в ThemeManager, то есть та же, что видит пользователь. */
+    static juce::Font titleFontFor (int blockHeight, const Theme& th);
     static juce::Font titleFontFor (int blockHeight);
+    static juce::Font cardTitleFont (const Theme&);
+    static juce::Font cardBodyFont (const Theme&);
+    static juce::Font cardLinkFont (const Theme&);
     static juce::Font cardTitleFont();
     static juce::Font cardBodyFont();
     static juce::Font cardLinkFont();

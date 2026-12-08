@@ -1,0 +1,44 @@
+{
+  "name": "lab (янтарная лаборатория)",
+  "colours": {
+    "bg": "#1a1408",
+    "panel": "#291f0e",
+    "panelHi": "#3a2b14",
+    "stroke": "#5a4520",
+    "divider": "#4a3818",
+    "text": "#f2e2bd",
+    "textDim": "#ab9468",
+    "metalHi": "#e0c89a",
+    "metalLo": "#140f06",
+    "track": "#120d05",
+    "fill": "#a89060",
+    "grip": "#d8bd84",
+    "btn": "#3a2c14",
+    "btnHi": "#54401c",
+    "glass": "#0f0b04",
+    "trem": "#e8b552",
+    "pan": "#b6a05a",
+    "dop": "#cf7a3a",
+    "warn": "#c2503a",
+    "ok": "#8f9a4a",
+    "info": "#8a9468",
+    "active": "#f0c060",
+    "ledOff": "#4a3a1a",
+    "ledOn": "#c8d060",
+    "keyWhite": "#ece0c0",
+    "keyBlack": "#22190c",
+    "selection": "#54401c",
+    "scrollThumb": "#7a6136",
+    "menuHighlight": "#54401c"
+  },
+  "fonts": {
+    "fontTitle": [
+      "DejaVu Serif",
+      1.08
+    ],
+    "fontBody": [
+      "DejaVu Sans",
+      1.0
+    ]
+  }
+}

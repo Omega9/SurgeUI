@@ -33,7 +33,7 @@ public:
     void applyTheme (const Theme&) override;
 
 private:
-    Theme theme = Theme::clinical();
+    Theme theme = Theme::defaultTheme();
     juce::String title;
     juce::Colour accent;
     juce::ToggleButton toggle { "ON" };

@@ -28,7 +28,7 @@ public:
     void mouseUp (const juce::MouseEvent&) override;
 
 private:
-    Theme theme = Theme::clinical();
+    Theme theme = Theme::defaultTheme();
     double shown = 0.0, target = 0.0;
     float automation = 0.0f;
     bool touched = false;

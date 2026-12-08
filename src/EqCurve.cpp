@@ -105,12 +105,12 @@ void EqCurve::paint (juce::Graphics& g)
     for (float hz : { 50.0f, 100.0f, 500.0f, 1000.0f, 5000.0f, 10000.0f })
     { g.setColour (theme.stroke.withAlpha (0.22f)); g.drawLine (toX (hz), r.getY() + 18, toX (hz), r.getBottom(), 1.0f); }
     g.setColour (theme.textDim);
-    g.setFont (9.0f);
+    g.setFont (theme.font ("body", 9.0f));
     for (auto hz : { 50, 100, 200, 500, 1000, 2000, 5000, 10000 })
         g.drawText (hz >= 1000 ? juce::String (hz / 1000) + "k" : juce::String (hz),
                     toX ((float) hz) - 14, r.getY() + 3, 28, 12, juce::Justification::centred);
     g.setColour (theme.textDim.withAlpha (0.8f));
-    g.setFont (9.0f);
+    g.setFont (theme.font ("body", 9.0f));
     g.drawText ("dB", r.getX() + 6, r.getY() + 2, 30, 12, juce::Justification::left);
 
     // фоновый тракт: сумма всех полос
@@ -123,7 +123,10 @@ void EqCurve::paint (juce::Graphics& g)
     // Главная линия эквализации: светлая кость, заметно толще полосных
     g.setColour (theme.text.withAlpha (0.10f));
     g.fillPath (sum);
-    g.setColour (theme.metalLo.withAlpha (0.75f));
+    // Подложку кривой берём от текста, а не от metalLo: на светлой теме
+    // metalLo почти чёрный, но у светлой палитры подложка должна быть
+    // тёмной, а сама линия — всё равно от text (иначе пропадёт).
+    g.setColour (theme.metalLo.interpolatedWith (theme.panel, 0.45f).withAlpha (0.75f));
     g.strokePath (sum, juce::PathStrokeType (5.0f, juce::PathStrokeType::curved,
                                              juce::PathStrokeType::rounded));
     g.setColour (theme.text);
@@ -161,7 +164,7 @@ void EqCurve::paint (juce::Graphics& g)
         g.setColour (theme.accentFor (i % 3));
         g.fillEllipse (node.x - 2.5f, node.y - 2.5f, 5, 5);
         g.setColour (theme.textDim);
-        g.setFont (9.0f);
+        g.setFont (theme.font ("body", 9.0f));
         g.drawText (b.freq >= 1000 ? juce::String (b.freq / 1000.0f, 1) + "k"
                                    : juce::String (juce::roundToInt (b.freq)),
                     (int) node.x - 18, (int) node.y - 22, 36, 11, juce::Justification::centred);

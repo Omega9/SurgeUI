@@ -68,7 +68,7 @@ void ModulePanel::paint (juce::Graphics& g)
     }
 
     g.setColour (enabled ? accent.brighter (0.15f) : theme.textDim);
-    g.setFont (juce::Font (juce::FontOptions().withHeight (13.0f).withStyle ("Bold")));
+    g.setFont (theme.font ("body", 13.0f, true));
     g.drawText (title, getLocalBounds().reduced (14, 10).withHeight (22)
                               .withTrimmedRight (52),
                 juce::Justification::centredLeft, false);

@@ -55,7 +55,7 @@ protected:
 
     void mouseUp (const juce::MouseEvent&) override;
 
-    Theme theme = Theme::clinical();
+    Theme theme = Theme::defaultTheme();
 
 private:
     juce::String name;

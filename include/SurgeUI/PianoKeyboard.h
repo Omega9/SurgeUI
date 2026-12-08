@@ -60,7 +60,7 @@ private:
     KeyState stateOf (int note) const;
     static juce::Colour treadge (juce::Colour c);
 
-    Theme theme = Theme::clinical();
+    Theme theme = Theme::defaultTheme();
     int lowestKey = 36;
     int visibleKeys = 36;
     int hoveredNote = -1, heldNote = -1;

@@ -1,0 +1,44 @@
+{
+  "name": "clinical (медицинский кафель)",
+  "colours": {
+    "bg": "#e9eef0",
+    "panel": "#f7fafb",
+    "panelHi": "#ffffff",
+    "stroke": "#b9c6cb",
+    "divider": "#cdd8dc",
+    "text": "#1d2a30",
+    "textDim": "#63757d",
+    "metalHi": "#8d9ba1",
+    "metalLo": "#4b5a60",
+    "track": "#d3dee1",
+    "fill": "#7f949c",
+    "grip": "#5f737b",
+    "btn": "#eef3f5",
+    "btnHi": "#dde6e9",
+    "glass": "#f2f6f7",
+    "trem": "#b3261e",
+    "pan": "#8a6a12",
+    "dop": "#6d4a14",
+    "warn": "#b3261e",
+    "ok": "#3f6f4f",
+    "info": "#3f6f8a",
+    "active": "#b3261e",
+    "ledOff": "#c4cfd3",
+    "ledOn": "#b3261e",
+    "keyWhite": "#fbfcfc",
+    "keyBlack": "#2b3538",
+    "selection": "#f3d9d6",
+    "scrollThumb": "#a7b5ba",
+    "menuHighlight": "#f3d9d6"
+  },
+  "fonts": {
+    "fontTitle": [
+      "DejaVu Sans",
+      1.0
+    ],
+    "fontBody": [
+      "DejaVu Sans",
+      1.0
+    ]
+  }
+}

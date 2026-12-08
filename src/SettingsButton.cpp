@@ -1,4 +1,5 @@
 #include "SurgeUI/SettingsButton.h"
+#include <SurgeUI/Icons.h>
 #include "SurgeUI/SurgeLookAndFeel.h"
 
 namespace surge
@@ -101,8 +102,9 @@ void SettingsButton::paintButton (juce::Graphics& g, bool over, bool down)
     g.setColour (t.metalHi.withAlpha (0.08f));
     g.drawRoundedRectangle (plate.reduced (1.5f), 6.0f, 1.0f);
 
-    const float side = juce::jmin (plate.getWidth(), plate.getHeight());
-    const auto icon = plate.withSizeKeepingCentre (side * 0.66f, side * 0.66f);
-    drawGear (g, icon, t.text.withAlpha (over ? 1.0f : 0.86f), t.btn.darker (0.35f));
+    // Иконка идёт через общий реестр: тема может подменить её картинкой,
+    // иначе рисуется процедурная шестерёнка. Поле и вес штриха — общие.
+    Icons::draw (g, "settings", Icons::iconBox (plate), t,
+                 t.text.withAlpha (over ? 1.0f : 0.86f));
 }
 } // namespace surge

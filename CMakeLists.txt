@@ -36,7 +36,10 @@ add_library(SurgeUI STATIC
   src/SettingsButton.cpp
   src/LayoutDefaults.cpp
   src/LayoutStore.cpp
-  src/LayoutModel.cpp)
+  src/LayoutModel.cpp
+  src/SurgeTabbedComponent.cpp
+  src/SurgeHeader.cpp
+  src/Icons.cpp)
 
 target_include_directories(SurgeUI PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(SurgeUI PUBLIC

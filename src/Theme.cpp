@@ -4,6 +4,50 @@ namespace surge
 {
 static juce::Colour c (uint32_t rgb) { return juce::Colour (0xff000000u | rgb); }
 
+// ---------------------------------------------------------------------------
+// Токены
+// ---------------------------------------------------------------------------
+static const char* kExtensions[] = { "svg", "png", "webp" };
+
+const juce::Array<Theme::Token>& Theme::tokens()
+{
+    static const std::vector<Token> table
+    {
+        { "bg",          &Theme::bg },
+        { "panel",       &Theme::panel },
+        { "panelHi",     &Theme::panelHi },
+        { "stroke",      &Theme::stroke },
+        { "divider",     &Theme::divider },
+        { "text",        &Theme::text },
+        { "textDim",     &Theme::textDim },
+        { "metalHi",     &Theme::metalHi },
+        { "metalLo",     &Theme::metalLo },
+        { "track",       &Theme::track },
+        { "fill",        &Theme::fill },
+        { "grip",        &Theme::grip },
+        { "btn",         &Theme::btn },
+        { "btnHi",       &Theme::btnHi },
+        { "glass",       &Theme::glass },
+        { "trem",        &Theme::trem },
+        { "pan",         &Theme::pan },
+        { "dop",         &Theme::dop },
+        { "warn",        &Theme::warn },
+        { "ok",          &Theme::ok },
+        { "info",        &Theme::info },
+        { "active",      &Theme::active },
+        { "ledOff",      &Theme::ledOff },
+        { "ledOn",       &Theme::ledOn },
+        { "keyWhite",    &Theme::keyWhite },
+        { "keyBlack",    &Theme::keyBlack },
+        { "selection",   &Theme::selection },
+        { "scrollThumb", &Theme::scrollThumb },
+        { "menuHighlight", &Theme::menuHighlight },
+    };
+
+    static const juce::Array<Token> list (table.data(), (int) table.size());
+    return list;
+}
+
 juce::Colour Theme::accentFor (int moduleIndex) const
 {
     switch (moduleIndex)
@@ -14,68 +58,293 @@ juce::Colour Theme::accentFor (int moduleIndex) const
     }
 }
 
-Theme Theme::clinical()
+// ---------------------------------------------------------------------------
+// Шрифты
+// ---------------------------------------------------------------------------
+juce::Font Theme::font (const juce::String& role, float height, bool bold) const
+{
+    const bool isTitle = role.equalsIgnoreCase ("title")
+                      || role.equalsIgnoreCase ("heading");
+    const auto& family = isTitle ? fontTitle : fontBody;
+    const auto scale   = isTitle ? fontScaleTitle : fontScaleBody;
+
+    // Кегль не опускается ниже 1 px и не масштабируется выше 3x: множитель
+    // из JSON — удобная настройка, а не способ сделать интерфейс нечитаемым.
+    const auto size = juce::jlimit (1.0f, height * 3.0f,
+                                    juce::jmax (1.0f, height * juce::jlimit (0.5f, 3.0f, scale)));
+
+    auto opts = juce::FontOptions().withName (family).withHeight (size);
+    if (bold) opts = opts.withStyle ("Bold");
+    return juce::Font (opts);
+}
+
+// ---------------------------------------------------------------------------
+// Встроенная тема по умолчанию
+// ---------------------------------------------------------------------------
+Theme Theme::defaultTheme()
 {
     Theme t;
-    t.name = "A - Clinical";
-    t.bg      = c (0x111110);
-    t.panel   = c (0x1a1917);
-    t.panelHi = c (0x242220);
-    t.stroke  = c (0x35322e);
-    t.divider = c (0x2e2b27);
-    t.text    = c (0xd9d2c5);
-    t.textDim = c (0x8d867a);
-    t.metalHi = c (0xb6afa2);
-    t.metalLo = c (0x0d0c0b);
-    t.track   = c (0x0f0e0d);
-    t.fill    = c (0x8c8f8a);
-    t.grip    = c (0xa8a296);
-    t.btn     = c (0x2a2824);
-    t.btnHi   = c (0x3a3730);
-    t.glass   = c (0x0b0b0a);
-    t.trem    = c (0xb9a06a);
-    t.pan     = c (0x8d9899);
-    t.dop     = c (0x9a705c);
-    t.warn    = c (0xa8493a);
-    t.ok      = c (0x5f7f6a);
-    t.info    = c (0x6a7f8f);
-    t.active  = c (0xc2a26e);
-    t.ledOff  = c (0x3a3730);
-    t.ledOn   = c (0x8aa17f);
-    t.keyWhite= c (0xc9c1ae);
-    t.keyBlack= c (0x1a1917);
+    t.name = "default";
+    t.bg       = c (0x111110);
+    t.panel    = c (0x1a1917);
+    t.panelHi  = c (0x242220);
+    t.stroke   = c (0x35322e);
+    t.divider  = c (0x2e2b27);
+    t.text     = c (0xd9d2c5);
+    t.textDim  = c (0x8d867a);
+    t.metalHi  = c (0xb6afa2);
+    t.metalLo  = c (0x0d0c0b);
+    t.track    = c (0x0f0e0d);
+    t.fill     = c (0x8c8f8a);
+    t.grip     = c (0xa8a296);
+    t.btn      = c (0x2a2824);
+    t.btnHi    = c (0x3a3730);
+    t.glass    = c (0x0b0b0a);
+    t.trem     = c (0xb9a06a);
+    t.pan      = c (0x8d9899);
+    t.dop      = c (0x9a705c);
+    t.warn     = c (0xa8493a);
+    t.ok       = c (0x5f7f6a);
+    t.info     = c (0x6a7f8f);
+    t.active   = c (0xc2a26e);
+    t.ledOff   = c (0x3a3730);
+    t.ledOn    = c (0x8aa17f);
+    t.keyWhite = c (0xc9c1ae);
+    t.keyBlack = c (0x1a1917);
+    t.selection = c (0x3a3730);
+    t.scrollThumb = c (0x5a554c);
+    t.menuHighlight = c (0x3a3730);
+    t.fontTitle = "DejaVu Serif";
+    t.fontBody  = "DejaVu Sans";
+    t.fontScaleTitle = 1.0f;
+    t.fontScaleBody  = 1.0f;
     return t;
 }
 
-Theme Theme::mineral()
+// ---------------------------------------------------------------------------
+// JSON
+// ---------------------------------------------------------------------------
+juce::var Theme::toVar() const
 {
-    auto t = clinical();
-    t.name = "B - Mineral";
-    t.bg = c (0x100f0e);  t.panel = c (0x191817);  t.panelHi = c (0x232120);
-    t.trem = c (0x6d8f86); t.pan = c (0x5f7a92);   t.dop = c (0xa5704f);
-    t.ok = c (0x4f7059);   t.info = c (0x5b7590); t.active = c (0xc9a878);
-    t.btn = c (0x282622);  t.btnHi = c (0x3d3a33);
-    t.grip = c (0xb3ada0); t.fill = c (0x7d8a88);
-    t.ledOn = c (0x5f8f7a); t.keyWhite = c (0xd0c8b6); t.keyBlack = c (0x171614);
+    auto* o = new juce::DynamicObject();
+    for (const auto& tk : tokens())
+        o->setProperty (tk.key, (this->*tk.member).toDisplayString (true));
+
+    o->setProperty ("fontTitle", fontTitle);
+    o->setProperty ("fontBody",  fontBody);
+    if (! juce::approximatelyEqual (fontScaleTitle, 1.0f))
+        o->setProperty ("fontTitleScale", (double) fontScaleTitle);
+    if (! juce::approximatelyEqual (fontScaleBody, 1.0f))
+        o->setProperty ("fontBodyScale", (double) fontScaleBody);
+
+    return juce::var (o);
+}
+
+/** Разбор цвета из JSON.
+
+    juce::Colour::fromString() в JUCE 9 идёт по символам и берёт только
+    hex-цифры, пропуская всё прочее. Строка "#e9eef0" превращалась в
+    0x00e9eef0 — цвет с нулевой альфой, то есть «прозрачный», и тема
+    молча оставалась вся от default. Поэтому решётку снимаем сами и
+    дописываем непрозрачную альфу, если её не задали.
+
+    Формы: #rgb, #rrggbb, #aarrggbb (и те же без решётки). */
+static bool parseThemeColour (const juce::String& text, juce::Colour& out)
+{
+    auto s = text.trim().removeCharacters ("#");
+    if (s.isEmpty()) return false;
+
+    if (s.length() == 3)   // #rgb -> #rrggbb
+    {
+        juce::String expanded;
+        for (auto ch : s)
+            expanded << ch << ch;
+        s = expanded;
+    }
+
+    const auto isValidHex = [] (const juce::String& h)
+    {
+        if (h.isEmpty()) return false;
+        for (auto ch : h)
+            if (juce::CharacterFunctions::getHexDigitValue (ch) < 0)
+                return false;
+        return true;
+    };
+
+    if (! (s.length() == 6 || s.length() == 8) || ! isValidHex (s))
+        return false;
+
+    if (s.length() == 6)
+        s = "FF" + s;
+
+    // Alpha стоит первой (ARGB), как у Colour::toString().
+    out = juce::Colour::fromString (s);
+    return true;
+}
+
+void Theme::applyVar (const juce::var& v)
+{
+    auto* o = v.getDynamicObject();
+    if (o == nullptr) return;
+
+    for (const auto& tk : tokens())
+    {
+        const auto val = o->getProperty (tk.key);
+        if (val.isVoid() || val.toString().isEmpty()) continue;
+
+        juce::Colour col;
+        if (parseThemeColour (val.toString(), col))
+            this->*tk.member = col;
+    }
+
+    // Шрифты: то же дерево, отдельные ключи. Пустые строки игнорируются,
+    // чтобы тема могла указать только семейство, только множитель или оба.
+    const auto applyFont = [o, &v] (const juce::String& key,
+                                    juce::String& family, float& scale)
+    {
+        const auto f = o->getProperty (key);
+        if (f.isVoid()) return;
+
+        if (const auto* arr = f.getArray())
+        {
+            if (arr->size() > 0)
+                if (auto n = arr->getFirst().toString(); n.isNotEmpty())
+                    family = n;
+            if (arr->size() > 1)
+                scale = (float) (double) arr->getReference (1);
+            return;
+        }
+
+        const auto str = f.toString();
+        if (str.isEmpty()) return;
+
+        // Строка из одного числа — это множитель, иначе имя семейства.
+        if (str.containsOnly ("0123456789.-") && str != "-" && str != ".")
+            scale = (float) str.getDoubleValue();
+        else
+            family = str;
+    };
+
+    applyFont ("fontTitle", fontTitle, fontScaleTitle);
+    applyFont ("fontBody",  fontBody,  fontScaleBody);
+    juce::ignoreUnused (v);
+}
+
+Theme Theme::loadFromDirectory (const juce::File& dir, const Theme& fallback)
+{
+    Theme t = fallback;
+    t.sourceDir = dir;
+    t.name = dir.getFileName();
+
+    const auto f = dir.getChildFile ("theme.json");
+    if (f.existsAsFile())
+    {
+        if (auto parsed = juce::JSON::parse (f.loadFileAsString()); ! parsed.isVoid())
+        {
+            // Разрешаем верхнеуровневый объект с "name" и "colours".
+            if (auto* o = parsed.getDynamicObject())
+            {
+                if (auto n = o->getProperty ("name"); n.toString().isNotEmpty())
+                    t.name = n.toString();
+
+                // Цвета лежат в объекте "colours", а шрифты — на верхнем
+                // уровне файла. Раньше applyVar получал только colours, и
+                // "fontTitle"/"fontBody" из темы никогда не читались.
+                const auto colours = o->getProperty ("colours");
+                t.applyVar (colours.isVoid() ? parsed : colours);
+
+                // var владеет DynamicObject и удаляет его сам, поэтому
+                // объект создаётся в куче. Стековый давал двойное
+                // освобождение при разрушении var.
+                auto* fonts = new juce::DynamicObject();
+
+                // Шрифты принимаются в двух формах: на верхнем уровне
+                // ("fontTitle": ["DejaVu Serif", 1.08]) и вложенным объектом
+                // ("fonts": {"title": ["...", 1.08]}). Вторую писал генератор тем.
+                for (const auto* key : { "fontTitle", "fontTitleScale",
+                                         "fontBody",  "fontBodyScale" })
+                    if (const auto v = o->getProperty (key); ! v.isVoid())
+                        fonts->setProperty (key, v);
+
+                if (auto* fobj = o->getProperty ("fonts").getDynamicObject())
+                {
+                    // Внутри "fonts" принимаем оба написания ключей:
+                    // "fontTitle" (как пишет toVar) и "title" (как пишут руками).
+                    auto take = [fobj, fonts] (const juce::Identifier& from,
+                                               const juce::Identifier& to)
+                    {
+                        if (const auto v = fobj->getProperty (from); ! v.isVoid())
+                            fonts->setProperty (to, v);
+                    };
+                    take ("title", "fontTitle");
+                    take ("fontTitle", "fontTitle");
+                    take ("titleScale", "fontTitleScale");
+                    take ("fontTitleScale", "fontTitleScale");
+                    take ("body", "fontBody");
+                    take ("fontBody", "fontBody");
+                    take ("bodyScale", "fontBodyScale");
+                    take ("fontBodyScale", "fontBodyScale");
+                }
+
+                t.applyVar (juce::var (fonts));
+
+                // Привязка картинок: {"images": {"knob": "icons/knob.png"}}.
+                if (auto* imgs = o->getProperty ("images").getDynamicObject())
+                {
+                    t.imagePaths.clear();
+                    for (const auto& prop : imgs->getProperties())
+                        t.imagePaths[prop.name.toString()] = prop.value.toString();
+                }
+            }
+        }
+    }
     return t;
 }
 
-Theme Theme::lab()
+bool Theme::saveToDirectory (const juce::File& dir) const
 {
-    auto t = clinical();
-    t.name = "C - Lab";
-    t.bg = c (0x131211);  t.panel = c (0x1d1a17);  t.panelHi = c (0x282420);
-    t.trem = c (0xb49366); t.pan = c (0x87937f);   t.dop = c (0xa06048);
-    t.ok = c (0x68795a);   t.info = c (0x6f7d88); t.active = c (0xd0b083);
-    t.btn = c (0x2c2721);  t.btnHi = c (0x40392f);
-    t.grip = c (0xbdb39e); t.fill = c (0x938b78);
-    t.ledOn = c (0x7f9a6b); t.keyWhite = c (0xd6ccb6); t.keyBlack = c (0x1b1815);
-    return t;
+    if (! dir.createDirectory().wasOk()) return false;
+    const auto f = dir.getChildFile ("theme.json");
+    return f.replaceWithText (juce::JSON::toString (toVar(), true));
 }
 
-juce::Array<Theme> Theme::all()
+juce::File Theme::imageFor (const juce::String& element) const
 {
-    return { clinical(), mineral(), lab() };
+    // 1) Явная привязка из theme.json: "images": {"knob": "icons/knob.png"}.
+    if (auto it = imagePaths.find (element); it != imagePaths.end())
+    {
+        auto f = sourceDir.getChildFile (it->second);
+        if (f.existsAsFile()) return f;
+    }
+
+    // 2) Условное соглашение: <sourceDir>/icons/<element>.(svg|png|webp).
+    if (sourceDir.isDirectory())
+        for (const char* ext : kExtensions)
+        {
+            auto f = sourceDir.getChildFile ("icons").getChildFile (element + "." + ext);
+            if (f.existsAsFile()) return f;
+        }
+
+    // 3) Недостающее берём из default — как и цвета.
+    if (auto it = fallbackImagePaths.find (element); it != fallbackImagePaths.end())
+    {
+        auto f = fallbackDir.getChildFile (it->second);
+        if (f.existsAsFile()) return f;
+    }
+
+    if (fallbackDir.isDirectory())
+        for (const char* ext : kExtensions)
+        {
+            auto f = fallbackDir.getChildFile ("icons").getChildFile (element + "." + ext);
+            if (f.existsAsFile()) return f;
+        }
+
+    return {};
+}
+
+bool Theme::hasImage (const juce::String& element) const
+{
+    return imageFor (element).existsAsFile();
 }
 
 // ---------------------------------------------------------------- manager
@@ -85,9 +354,97 @@ ThemeManager& ThemeManager::get()
     return instance;
 }
 
+juce::File ThemeManager::themesRoot()
+{
+    if (auto* fromEnv = std::getenv ("SURGEUI_THEMES"))
+        return juce::File (juce::String::fromUTF8 (fromEnv));
+
+    // Рядом с приложением: <exe>/themes.
+    // currentExecutableFile в некоторых сборках указывает не туда, поэтому
+    // проверяем несколько кандидатов и берём первый реально существующий:
+    // пустой список тем в выпадающем меню — цена ошибки в одном пути.
+    juce::Array<juce::File> candidates;
+    candidates.add (juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                        .getParentDirectory());
+    candidates.add (juce::File::getSpecialLocation (juce::File::currentApplicationFile)
+                        .getParentDirectory());
+    candidates.add (juce::File::getSpecialLocation (juce::File::currentApplicationFile));
+    candidates.add (juce::File::getCurrentWorkingDirectory());
+
+    for (const auto& base : candidates)
+    {
+        auto dir = base.getChildFile ("themes");
+        if (dir.isDirectory())
+            return dir;
+    }
+
+    // Ничего не нашли — возвращаем ожидаемый путь, чтобы ошибка была предсказуемой.
+    return candidates[0].getChildFile ("themes");
+}
+
+ThemeManager::ThemeManager()
+{
+    theme = Theme::defaultTheme();
+    rescan();
+}
+
+void ThemeManager::rescan()
+{
+    themes.clearQuick();
+    themes.add (Theme::defaultTheme());
+
+    auto root = themesRoot();
+    juce::Logger::writeToLog ("themes root: " + root.getFullPathName()
+                              + (root.isDirectory() ? " (ok)" : " (MISSING)"));
+    if (root.isDirectory())
+    {
+        // Каталог default: из него берутся недостающие цвета и картинки.
+        const auto defaultDir = root.getChildFile ("default");
+
+        for (const auto& entry : juce::RangedDirectoryIterator (
+                 root, false, "*", juce::File::findDirectories))
+        {
+            const auto dir = entry.getFile();
+            // Папка default встроенная и отдельно не грузится.
+            if (dir.getFileName().equalsIgnoreCase ("default")) continue;
+
+            auto t = Theme::loadFromDirectory (dir, Theme::defaultTheme());
+            t.fallbackDir = defaultDir;
+            juce::Logger::writeToLog ("loaded " + dir.getFileName() + " -> name=" + t.name
+                                      + " bg=" + t.bg.toDisplayString (true)
+                                      + " fontTitle=" + t.fontTitle
+                                      + " x" + juce::String (t.fontScaleTitle, 2)
+                                      + " fontBody=" + t.fontBody
+                                      + " x" + juce::String (t.fontScaleBody, 2));
+            if (! t.sourceDir.isDirectory())
+                juce::Logger::writeToLog ("  ! sourceDir bad for " + dir.getFileName());
+
+            // Недостающие картинки берём из default, если там они есть.
+            if (defaultDir.isDirectory())
+                if (auto d = juce::JSON::parse (defaultDir.getChildFile ("theme.json")
+                                                    .loadFileAsString());
+                    ! d.isVoid())
+                    if (auto* o = d.getDynamicObject())
+                        if (auto* imgs = o->getProperty ("images").getDynamicObject())
+                            for (const auto& prop : imgs->getProperties())
+                                t.fallbackImagePaths[prop.name.toString()] =
+                                    prop.value.toString();
+
+            themes.add (t);
+        }
+    }
+    juce::Logger::writeToLog ("themes found: " + juce::String (themes.size()));
+
+    // Сохраняем активную тему по имени, если она ещё есть.
+    for (const auto& t : themes)
+        if (t.name == theme.name) { theme = t; break; }
+}
+
 void ThemeManager::setTheme (const Theme& t)
 {
     theme = t;
+    juce::Logger::writeToLog ("setTheme \"" + t.name + "\" bg=" + t.bg.toDisplayString (true)
+                              + " clients=" + juce::String (clients.size()));
     for (auto* client : clients)
         if (client != nullptr)
             client->applyTheme (theme);
@@ -95,22 +452,19 @@ void ThemeManager::setTheme (const Theme& t)
 
 void ThemeManager::setThemeByName (const juce::String& name)
 {
-    for (auto& t : Theme::all())
-        if (t.name.containsIgnoreCase (name) || t.name.startsWithIgnoreCase (name))
+    for (const auto& t : themes)
+        if (t.name.equalsIgnoreCase (name))
             return setTheme (t);
+
+    juce::Logger::writeToLog ("setThemeByName: no theme named \"" + name + "\" among "
+                              + juce::String (themes.size()));
 }
 
 void ThemeManager::add (ThemeAware* client)
 {
     if (client != nullptr && ! clients.contains (client))
-    {
         clients.add (client);
-        client->applyTheme (theme);
-    }
 }
 
-void ThemeManager::remove (ThemeAware* client)
-{
-    clients.removeAllInstancesOf (client);
-}
+void ThemeManager::remove (ThemeAware* client) { clients.removeAllInstancesOf (client); }
 } // namespace surge

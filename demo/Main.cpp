@@ -19,6 +19,8 @@
 #include <SurgeUI/LayoutModel.h>
 #include <set>
 #include <SurgeUI/LayoutDefaults.h>
+#include <SurgeUI/SurgeTabbedComponent.h>
+#include <SurgeUI/SurgeHeader.h>
 
 using namespace surge;
 
@@ -149,14 +151,13 @@ public:
                       "Author: Eoin Gairleog aka Omega9\n"
                       "Framework: JUCE " + juce::String (JUCE_MAJOR_VERSION) + "."
                           + juce::String (JUCE_MINOR_VERSION) + "." + juce::String (JUCE_BUILDNUMBER) + "\n"
-                      "Graphics: from TrePan\n"
-                      "Vibes: GigaChat Reason", juce::dontSendNotification);
+                      "Vibcoded with GigaChat Reason", juce::dontSendNotification);
         addAndMakeVisible (info);
 
         link.setText ("omega9.web.app", juce::dontSendNotification);
         link.setFont (Defaults::cardLinkFont());
         link.setInterceptsMouseClicks (false, false);
-        link.setColour (juce::Label::textColourId, juce::Colour (0xffb9a06a));
+        link.setColour (juce::Label::textColourId, Theme::defaultTheme().trem);
         addAndMakeVisible (link);
     }
 
@@ -165,6 +166,7 @@ public:
         CardOverlay::applyTheme (t);
         title.setColour (juce::Label::textColourId, t.text);
         info.setColour (juce::Label::textColourId, t.text);
+        link.setColour (juce::Label::textColourId, t.trem);
     }
 
     /** Клик по ссылке открывает сайт; карточка при этом остаётся открытой. */
@@ -192,6 +194,48 @@ private:
 };
 
 // ---------------------------------------------------------------------------
+// ThemeSwatchStrip — палитра темы живыми образцами: вместо произвольного
+// спектра ColourSelector, который приносил в интерфейс чужие цвета.
+// ---------------------------------------------------------------------------
+class ThemeSwatchStrip : public juce::Component, public ThemeAware
+{
+public:
+    ThemeSwatchStrip() { ThemeManager::get().add (this); }
+    ~ThemeSwatchStrip() override { ThemeManager::get().remove (this); }
+
+    void applyTheme (const Theme& t) override { theme = t; repaint(); }
+
+    void paint (juce::Graphics& g) override
+    {
+        const juce::Colour swatches[] =
+        {
+            theme.bg, theme.panel, theme.panelHi, theme.stroke, theme.btn, theme.btnHi,
+            theme.metalLo, theme.metalHi, theme.text, theme.textDim,
+            theme.trem, theme.pan, theme.dop, theme.warn, theme.ok, theme.info,
+        };
+
+        auto area = getLocalBounds().toFloat();
+        const int n = (int) (sizeof (swatches) / sizeof (swatches[0]));
+        const int cols = 8, rows = 2;
+        const float cw = area.getWidth() / (float) cols;
+        const float ch = area.getHeight() / (float) rows;
+
+        for (int i = 0; i < n; ++i)
+        {
+            auto r = juce::Rectangle<float> (cw * (float) (i % cols), ch * (float) (i / cols),
+                                             cw, ch).reduced (1.5f);
+            g.setColour (swatches[i]);
+            g.fillRoundedRectangle (r, 2.0f);
+            g.setColour (theme.stroke);
+            g.drawRoundedRectangle (r, 2.0f, 1.0f);
+        }
+    }
+
+private:
+    Theme theme = Theme::defaultTheme();
+};
+
+// ---------------------------------------------------------------------------
 // SettingsCard — окно настроек на той же почве, что About/Help.
 // Плагин добавляет сюда свои секции; демо показывает выбор темы.
 // ---------------------------------------------------------------------------
@@ -211,9 +255,22 @@ public:
     {
         ThemeManager::get().add (this);
 
-        tabs = new juce::TabbedComponent (juce::TabbedButtonBar::TabsAtTop);
-        tabs->addTab ("Style",  ThemeManager::get().getTheme().panel, stylePage = new juce::Component(), true);
-        tabs->addTab ("Values", ThemeManager::get().getTheme().panel, valuesPage = new juce::Component(), true);
+        tabs = new SurgeTabbedComponent (juce::TabbedButtonBar::TabsAtTop);
+        tabs->addTab ("STYLE",  ThemeManager::get().getTheme().panel, stylePage = new juce::Component(), true);
+        tabs->addTab ("VALUES", ThemeManager::get().getTheme().panel, valuesPage = new juce::Component(), true);
+        tabs->addTab ("CONTROLS", ThemeManager::get().getTheme().panel, controlsPage = new juce::Component(), true);
+
+        // Важно: ControlsPage в этот момент ЕЩЁ НЕ добавлена в окно, поэтому
+        // getLookAndFeel() по цепочке родителей не находит SurgeLookAndFeel и
+        // возвращает глобальный дефолтный LookAndFeel_V4. Именно поэтому
+        // слайдеры и прогресс были системно-синими, а смена темы до них не
+        // доходила: они рисовались не нашим LookAndFeel.
+        // Указываем его явно, когда страницы получат владельца.
+        setPageLookAndFeel (nullptr);   // до добавления в окно ничего не ставим
+        // Акцент модуля на активной вкладке: латунь / сталь / медь.
+        tabs->setTabAccentIndex (0, 0);
+        tabs->setTabAccentIndex (1, 1);
+        tabs->setTabAccentIndex (2, 2);
         addAndMakeVisible (tabs);
 
         // --- Style: colour and choice widgets on the left ---------------
@@ -222,9 +279,32 @@ public:
         styleLabel.setInterceptsMouseClicks (false, false);
         stylePage->addAndMakeVisible (styleLabel);
 
-        swatches = new juce::ColourSelector (juce::ColourSelector::showColourspace);
-        swatches->setCurrentColour (ThemeManager::get().getTheme().trem);
-        stylePage->addAndMakeVisible (swatches);
+        // Цветовой спектр стандартного ColourSelector — радуга вне палитры.
+        // Вместо него пара цветовых образцов темы: кнопка выбора и вывод.
+        rgbButton = new juce::TextButton ("Pick colour...");
+        rgbButton->onClick = [this]
+        {
+            const auto current = ThemeManager::get().getTheme().trem;
+            auto picker = std::make_unique<juce::ColourSelector> (
+                juce::ColourSelector::showColourAtTop
+                | juce::ColourSelector::showSliders
+                | juce::ColourSelector::showColourspace);
+            picker->setCurrentColour (current);
+            picker->setSize (320, 300);
+            juce::DialogWindow::LaunchOptions lo;
+            lo.content.setOwned (picker.release());
+            lo.dialogTitle = "Colour";
+            lo.dialogBackgroundColour = ThemeManager::get().getTheme().panel;
+            lo.escapeKeyTriggersCloseButton = true;
+            lo.useNativeTitleBar = true;
+            lo.resizable = false;
+            lo.launchAsync();
+        };
+        stylePage->addAndMakeVisible (rgbButton);
+
+        // Палитра темы: живые образцы вместо произвольного спектра.
+        paletteStrip = new ThemeSwatchStrip();
+        stylePage->addAndMakeVisible (paletteStrip);
 
         shape = new juce::ComboBox();
         for (int i = 0; i < 6; ++i) shape->addItem ("Shape " + juce::String (i + 1), i + 1);
@@ -271,7 +351,7 @@ public:
         valuesPage->addAndMakeVisible (textMulti);
 
         list = new juce::ListBox ("slots", static_cast<juce::ListBoxModel*> (this));
-        list->setColour (juce::ListBox::backgroundColourId, ThemeManager::get().getTheme().panel);
+        list->setColour (juce::ListBox::backgroundColourId, ThemeManager::get().getTheme().glass);
         list->setRowHeight (18);
         list->updateContent();
         valuesPage->addAndMakeVisible (list);
@@ -308,7 +388,17 @@ public:
     void applyTheme (const Theme& t) override
     {
         theme = t;
-        if (tabs != nullptr) tabs->setColour (juce::TabbedComponent::backgroundColourId, t.panel);
+        if (tabs != nullptr) tabs->juce::TabbedComponent::setColour (juce::TabbedComponent::backgroundColourId, t.panel);
+        repaint();
+    }
+
+    /** Ставит страницам вкладок LookAndFeel окна. Вызывается редактором
+        после addAndMakeVisible(controlsPanel), когда родитель уже есть. */
+    void setPageLookAndFeel (juce::LookAndFeel* lf)
+    {
+        if (stylePage)    stylePage->setLookAndFeel (lf);
+        if (valuesPage)   valuesPage->setLookAndFeel (lf);
+        if (controlsPage) controlsPage->setLookAndFeel (lf);
         repaint();
     }
 
@@ -322,7 +412,9 @@ public:
             auto p = stylePage->getLocalBounds().reduced (12);
             styleLabel.setBounds (p.removeFromTop (18));
             p.removeFromTop (4);
-            swatches->setBounds (p.removeFromTop (90).removeFromLeft (p.getWidth() / 2));
+            paletteStrip->setBounds (p.removeFromTop (56));
+            p.removeFromTop (8);
+            rgbButton->setBounds (p.removeFromTop (26).removeFromLeft (160));
             p.removeFromTop (8);
             shape->setBounds (p.removeFromTop (26).removeFromLeft (p.getWidth() / 2));
             p.removeFromTop (8);
@@ -378,12 +470,14 @@ public:
     }
 
 private:
-    Theme theme = Theme::clinical();
-    juce::TabbedComponent* tabs = nullptr;
+    Theme theme = Theme::defaultTheme();
+    SurgeTabbedComponent* tabs = nullptr;
     juce::Component* stylePage = nullptr;
     juce::Component* valuesPage = nullptr;
+    juce::Component* controlsPage = nullptr;
     juce::Label styleLabel;
-    juce::ColourSelector* swatches = nullptr;
+    juce::TextButton* rgbButton = nullptr;
+    ThemeSwatchStrip* paletteStrip = nullptr;
     juce::ComboBox* shape = nullptr;
     juce::ComboBox* choice = nullptr;
     juce::Slider* linSlider = nullptr;
@@ -415,14 +509,32 @@ public:
         addAndMakeVisible (themeLabel);
 
         themeBox = new juce::ComboBox(); addAndMakeVisible (themeBox);
-        for (auto& t : Theme::all())
-            themeBox->addItem (t.name, themeBox->getNumItems() + 1);
-        themeBox->setSelectedItemIndex (0, juce::dontSendNotification);
+        rebuildThemeList();
+        // Берём тему по ИНДЕКСУ ПУНКТА, а не getSelectedItemIndex():
+        // после первого переключения onChange молчал, потому что индекс
+        // считался по уже очищенному/пересобранному списку.
         themeBox->onChange = [this]
         {
-            const auto all = Theme::all();
-            const auto i = themeBox->getSelectedItemIndex();
-            if (i >= 0 && i < all.size()) ThemeManager::get().setTheme (all[i]);
+            const auto id = themeBox->getSelectedId();
+            juce::Logger::writeToLog ("theme pick: id=" + juce::String (id)
+                                      + " text=" + themeBox->getText());
+            if (id <= 0) return;
+
+            const auto& all = ThemeManager::get().getThemes();
+            const auto index = id - 1;   // itemId = index + 1
+            if (index < 0 || index >= all.size()) return;
+
+            const auto chosen = all[index].name;
+            juce::Logger::writeToLog ("theme -> " + chosen);
+            ThemeManager::get().setThemeByName (chosen);
+
+            // Перерисовываем целиком: часть контролов кэширует цвета сама.
+            if (auto* top = getTopLevelComponent())
+            {
+                top->sendLookAndFeelChange();
+                top->repaint();
+            }
+            repaint();
         };
 
         layoutLabel.setText ("Layout editor", juce::dontSendNotification);
@@ -444,10 +556,6 @@ public:
                                   "layout.json sits next to the app or plugin.");
         addAndMakeVisible (layoutSwitch);
 
-        controlsButton = new juce::TextButton ("Show all controls");
-        controlsButton->setTooltip ("Tabs, sliders, text fields, lists and pickers drawn by this theme");
-        addAndMakeVisible (controlsButton);
-
         layoutHint.setText ("Ctrl+Shift+E toggles the editor too, but only while layout.json "
                             "is next to the program.",
                             juce::dontSendNotification);
@@ -458,9 +566,27 @@ public:
         hint.setText ("Settings are the template for every plugin: theme lives here.",
                       juce::dontSendNotification);
         hint.setFont (Defaults::cardBodyFont());
-        hint.setColour (juce::Label::textColourId, Theme::clinical().textDim);
+        hint.setColour (juce::Label::textColourId, Theme::defaultTheme().textDim);
         hint.setInterceptsMouseClicks (false, false);
         addAndMakeVisible (hint);
+    }
+
+    /** Список тем собирается из каталогов: default + всё, что найдено
+        в themesRoot(). Порядок и имена — как на диске. */
+    void rebuildThemeList()
+    {
+        const auto current = ThemeManager::get().getTheme().name;
+        themeBox->clear (juce::dontSendNotification);
+
+        // Перечитываем каталоги: тема могла появиться или измениться.
+        ThemeManager::get().rescan();
+        const auto& all = ThemeManager::get().getThemes();
+        for (int i = 0; i < all.size(); ++i)
+        {
+            themeBox->addItem (all[i].name, i + 1);
+            if (all[i].name == current)
+                themeBox->setSelectedId (i + 1, juce::dontSendNotification);
+        }
     }
 
     void applyTheme (const Theme& t) override
@@ -490,7 +616,6 @@ protected:
         a.removeFromTop (10);
         hint.setBounds (a.removeFromTop (22));
         a.removeFromTop (8);
-        controlsButton->setBounds (a.removeFromTop (26).removeFromLeft (180));
     }
 
 public:
@@ -524,7 +649,6 @@ private:
     juce::ToggleButton* layoutSwitch = nullptr;
     bool layoutAllowed = true;
     /** Set by the editor; the switch calls it so the editor decides. */
-    juce::TextButton* controlsButton = nullptr;
 };
 
 // ---------------------------------------------------------------------------
@@ -916,6 +1040,10 @@ private:
 // ---------------------------------------------------------------------------
 // Demo editor
 // ---------------------------------------------------------------------------
+/** Тексты шапки. Одно место для всех окон и плагинов на этой библиотеке. */
+static constexpr const char* kAppTitle = "SurgeUI";
+static constexpr const char* kAppSubtitle = "TREMOLO  -  AUTO-PAN  -  DOPPLER";
+
 class DemoEditor : public juce::AudioProcessorEditor,
                    private juce::Timer,
                    private ThemeAware
@@ -927,13 +1055,20 @@ public:
         setLookAndFeel (&lnf);
         ThemeManager::get().add (this);
 
-        subtitle = new juce::Label ({}, "TREMOLO  -  AUTO-PAN  -  DOPPLER"); addAndMakeVisible (subtitle);
-        subtitle->setInterceptsMouseClicks (false, false);
         // Настройки: шестерёнка открывает окно SettingsCard, как About/Help.
         settingsButton = new SettingsButton(); addAndMakeVisible (settingsButton);
         settingsButton->onClick = [this] { toggleSettings(); };
         settingsCard = new SettingsCard(); addChildComponent (settingsCard);
         settingsCard->onClose = [this] { hideSettings(); };
+
+        // Панель со всеми контролами — часть главного окна, а не плашки.
+        controlsPanel = new ControlsPage();
+        addAndMakeVisible (controlsPanel);
+        // Теперь у панели есть родитель, а у него — SurgeLookAndFeel окна.
+        // Только сейчас страницы вкладок можно на него перевести: раньше
+        // getLookAndFeel() поднимался по пустой цепочке и отдавал дефолтный
+        // LookAndFeel_V4, из-за чего слайдеры и прогресс были системными.
+        controlsPanel->setPageLookAndFeel (&lnf);
 
         helpButton = new juce::TextButton ("?"); addAndMakeVisible (helpButton);
         helpButton->setTooltip ("Help: gestures and controls");
@@ -981,7 +1116,7 @@ public:
             g.listModel = new ModuleList (m);
             lst->setModel (g.listModel);
             lst->setRowHeight (16);
-            lst->setColour (juce::ListBox::backgroundColourId, ThemeManager::get().getTheme().panel.darker (0.15f));
+            lst->setColour (juce::ListBox::backgroundColourId, ThemeManager::get().getTheme().glass);
             lst->setColour (juce::ListBox::outlineColourId, ThemeManager::get().getTheme().stroke);
             panel->addAndMakeVisible (lst);
             auto* ls = g.levelSlider = new juce::Slider (juce::Slider::LinearHorizontal,
@@ -1026,9 +1161,9 @@ public:
         }
         syncSwitch = new juce::ToggleButton ("SYNC"); addAndMakeVisible (syncSwitch);
         syncSwitch->setTitle ("Sync to host tempo");
-        // Шапка: символы вместо надписей — Reset (U+21BA), Undo (U+2190), Redo (U+2192).
+        // Шапка: символы вместо надписей — ↺ (U+21BA), ↶ (U+21B6), ↷ (U+21B7).
         // Юникод-коды, а не литералы: исходник остаётся чистым ASCII.
-        resetButton = new juce::TextButton ("Reset");
+        resetButton = new juce::TextButton (juce::CharPointer_UTF8 ("\xe2\x86\xba"));
         resetButton->setTitle ("Reset all parameters");
         resetButton->setTooltip ("Reset all parameters to their defaults"); addAndMakeVisible (resetButton);
         resetButton->onClick = [this] { resetAll(); updateUndoState(); };
@@ -1146,6 +1281,17 @@ public:
                     model.set (n);
                 }
 
+            // Файл с одной шапкой (или вообще без блоков) не описывает
+            // окно: тогда видна только шапка, а сцена, панели, EQ и
+            // клавиатура не создаются вовсе. Такой файл игнорируем и
+            // строим раскладку по умолчанию.
+            if (! model.has ("panel.0") || ! model.has ("stage"))
+            {
+                juce::Logger::writeToLog ("layout.json incomplete (no stage/panels): using defaults");
+                layoutFileLoaded = false;
+                model.clear();
+            }
+
             // Заголовок — всегда в модели. Файл прошлой версии мог его не
             // содержать, и titleArea оставался нулевым: paint() рисует в 0x0
             // и заголовок «исчезает».
@@ -1206,7 +1352,6 @@ public:
     {
         theme = t;
         if (aboutCard) aboutCard->toFront (false);
-        if (subtitle) subtitle->setColour (juce::Label::textColourId, t.textDim);
         getLookAndFeel().setColour (juce::PopupMenu::backgroundColourId, t.panelHi);
         getLookAndFeel().setColour (juce::PopupMenu::textColourId, t.text);
         getLookAndFeel().setColour (juce::TooltipWindow::backgroundColourId, t.panelHi);
@@ -1334,28 +1479,17 @@ public:
     }
 
 
-    /** Full-sized card with every control the theme draws. */
+    /** Все контролы видны в главном окне: панель Controls стоит между
+        блоками и EQ. Вызов лишь переводит её на первый план и даёт фокус,
+        чтобы пользователь сразу понял, куда смотреть. */
     void showControls()
     {
         closeAllCards();
-        if (controlsCard == nullptr)
+        if (controlsPanel != nullptr && ! controlsArea.isEmpty())
         {
-            // CardOverlay is abstract (it asks for layoutContent), and that is
-            // the right seam here: the page simply fills the content area.
-            struct HostCard final : CardOverlay
-            {
-                HostCard (const juce::String& n, juce::Component* p)
-                    : CardOverlay (n), page (p) { addAndMakeVisible (page); }
-                void layoutContent (juce::Rectangle<int> area) override { page->setBounds (area); }
-                juce::Component* page;
-            };
-            auto* host = new HostCard ("Controls", new ControlsPage());
-            controlsCard = host;
-            controlsCard->onClose = [this] { controlsCard->setVisible (false); };
-            addChildComponent (controlsCard);
+            controlsPanel->toFront (false);
+            controlsPanel->grabKeyboardFocus();
         }
-        controlsCard->showIn (*this, juce::jmin (900, getWidth() - 80),
-                              juce::jmin (520, getHeight() - 80));
     }
 
     void toggleLayoutMode()
@@ -1477,6 +1611,59 @@ public:
         return nullptr;
     }
 
+    /** Раскладка по умолчанию: ровная сетка на весь экран.
+
+        Шапка, сцена, три блока, панель всех контролов, EQ, клавиатура и
+        нижняя строка делят высоту пропорционально, без пустых полос:
+        демо существует только чтобы показывать компоненты. */
+    void buildDefaultModel()
+    {
+        model.clear();
+        const int W = getWidth();
+        const int pad = Defaults::headerPadding;
+        const int gap = 10;
+        const int innerW = W - pad * 2;
+
+        putNode ("title", Defaults::titleArea(), {}, 4, 4);
+
+        int y = Defaults::headerHeight + gap;
+
+        // Сцена — узкая полоса состояния.
+        const int stageH = juce::jlimit (64, 88, getHeight() / 12);
+        putNode ("stage", { pad, y, innerW, stageH }, {}, 20, 8);
+        y += stageH + gap;
+
+        // Нижняя строка и клавиатура фиксированы от низа окна.
+        const int bottomH = 44;
+        const int kbH = juce::jlimit (56, 76, getHeight() / 12);
+        const int bottomY = getHeight() - pad - bottomH;
+        const int kbY = bottomY - gap - kbH;
+
+        // Остаток между сценой и клавиатурой делят блоки, Controls и EQ.
+        const int remain = juce::jmax (120, kbY - gap - y);
+
+        const int panelH = juce::jmax (170, (int) (remain * 0.34f));
+        const int eqH    = juce::jmax (80,  (int) (remain * 0.18f));
+        const int ctlH   = juce::jmax (140, remain - panelH - eqH - gap * 2);
+
+        const int colGap = 12;
+        const int panelW = (innerW - colGap * 2) / 3;
+        for (int m = 0; m < 3; ++m)
+        {
+            const auto block = juce::Rectangle<int> (pad + m * (panelW + colGap), y, panelW, panelH);
+            putNode ("panel." + juce::String (m), block, {}, 20, 20);
+            buildPanelContents (m, block);
+        }
+        y += panelH + gap;
+
+        putNode ("controls", { pad, y, innerW, ctlH }, {}, 20, 20);
+        y += ctlH + gap;
+
+        putNode ("eq",     { pad, y,    innerW, eqH },     {}, 20, 8);
+        putNode ("kb",     { pad, kbY,  innerW, kbH },     {}, 20, 8);
+        putNode ("bottom", { pad, bottomY, innerW, bottomH }, {}, 20, 6);
+    }
+
     /** Узел модели: обрезка по родителю и привязка к сетке — в LayoutModel. */
     void putNode (const juce::String& name, juce::Rectangle<int> r,
                   const juce::String& parent, int minW, int minH, bool resizable = true)
@@ -1503,28 +1690,22 @@ public:
     void buildPanelContents (int m, juce::Rectangle<int> block)
     {
         const auto key = "panel." + juce::String (m);
-        const auto inner = block.reduced (14, 10).withTrimmedTop (28);
+        const auto inner = block.reduced (16, 12).withTrimmedTop (30);
         if (inner.getWidth() < 4 * Grid::cell || inner.getHeight() < 6 * Grid::cell)
             return;
 
         const int cols = 4;
-        const int pad = Grid::cell;                        // 1 cell вокруг
-        int colW = juce::jmax (Grid::cell, inner.getWidth() / cols);
-        colW = (colW / Grid::cell) * Grid::cell;           // колонка кратна сетке
+        const int gap = Grid::cell;
+        const int colW = (inner.getWidth() - gap * (cols - 1)) / cols;
 
-        // Что панель может дать содержимому по высоте.
-        int avail = inner.getHeight() - pad;               // отступ снизу
-        avail = (avail / Grid::cell) * Grid::cell;
-
-        // Желаемое: ручка 8, подпись 2, строка 5, зазор 1 — итого 16 cells.
+        // Содержимое центрируется по вертикали: пустой остаток делится
+        // поровну сверху и снизу, а не сваливается вниз панели.
+        int avail = inner.getHeight();
+        int want = 8 + 2 + 1 + 5;                      // ручка, подпись, зазор, строка
+        const int minTotal = 2 + 1 + 1 + 2;
         int knobCells = 8, labelCells = 2, rowCells = 5;
-        const int want = knobCells + labelCells + rowCells + 1;
-
-        if (avail < want)
+        if (avail / Grid::cell < want)
         {
-            // Масштабируем вниз пропорционально; минимум: ручка 2,
-            // подпись 1, строка 2.
-            const int minTotal = 2 + 1 + 2 + 1;
             const int total = juce::jmax (minTotal, avail / Grid::cell);
             knobCells = juce::jmax (2, total * 8 / want);
             labelCells = juce::jmax (1, total * 2 / want);
@@ -1534,80 +1715,36 @@ public:
         const int knobH = knobCells * Grid::cell;
         const int labelH = labelCells * Grid::cell;
         const int rowH = rowCells * Grid::cell;
-        const int gap = Grid::cell;
+        const int contentH = knobH + labelH + gap + rowH;
 
-        const int knobTop = inner.getY();
+        const int top = inner.getY() + juce::jmax (0, (inner.getHeight() - contentH) / 2);
+        const int knobTop = top;
         const int labelTop = knobTop + knobH;
         const int rowTop = labelTop + labelH + gap;
 
         for (int i = 0; i < cols; ++i)
         {
-            const int cellX = inner.getX() + i * colW;
-            const int cellW = juce::jmin (colW, inner.getRight() - cellX);
-            const int side = juce::jmax (Grid::cell, juce::jmin (knobH, cellW - 2 * Grid::cell));
-            const auto knob = juce::Rectangle<int> (cellX + (cellW - side) / 2, knobTop, side, side);
+            const int cellX = inner.getX() + i * (colW + gap);
+            const int side = juce::jmax (Grid::cell, juce::jmin (knobH, colW));
+            const auto knob = juce::Rectangle<int> (cellX + (colW - side) / 2, knobTop, side, side);
 
             putNode (key + ".knob." + juce::String (i), knob, key, 1, 1);
             putNode (key + ".label." + juce::String (i),
-                     { cellX, labelTop, cellW, labelH }, key, 1, 1, false);
+                     { cellX, labelTop, colW, labelH }, key, 1, 1, false);
         }
 
-        auto row = juce::Rectangle<int> (inner.getX(), rowTop, inner.getWidth(),
-                                         juce::jmin (rowH, inner.getBottom() - rowTop));
+        auto row = juce::Rectangle<int> (inner.getX(), rowTop, inner.getWidth(), rowH);
         const int comboW = juce::jlimit (2 * Grid::cell, row.getWidth(),
-                                         (row.getWidth() * 45 / 100 / Grid::cell) * Grid::cell);
+                                         (row.getWidth() * 42 / 100 / Grid::cell) * Grid::cell);
         putNode (key + ".shape", row.withWidth (comboW), key, 1, 1);
 
-        auto rest = row.withTrimmedLeft (juce::jmin (row.getWidth(), comboW + Grid::cell));
+        auto rest = row.withTrimmedLeft (comboW + gap);
         const int levelH = juce::jmax (Grid::cell, juce::jmin (2 * Grid::cell, rest.getHeight() / 2));
         putNode (key + ".level", rest.removeFromTop (levelH), key, 1, 1);
-        rest.removeFromTop (juce::jmin (Grid::cell, rest.getHeight()));
+        rest.removeFromTop (juce::jmin (gap, rest.getHeight()));
         putNode (key + ".list", rest, key, 1, 1);
     }
 
-    /** Раскладка по умолчанию: шапка, сцена, панели с содержимым,
-        EQ, клавиатура, нижняя строка. Строится один раз, если файла нет. */
-    void buildDefaultModel()
-    {
-        model.clear();
-        const int W = getWidth();
-        const int pad = Defaults::headerPadding;
-
-        putNode ("title", Defaults::titleArea(), {}, 4, 4);
-
-        int y = Defaults::headerHeight + 10;
-        const int stageH = juce::jlimit (88, 112, getHeight() / 8);
-        putNode ("stage", { pad, y, W - pad * 2, stageH }, {}, 20, 10);
-        y += stageH + 8;
-
-        const int panelH = juce::jmax (180, (int) (getHeight() * 0.36f));
-        const int gapPx = 12;
-        const int panelW = (W - pad * 2 - gapPx * 2) / 3;
-        for (int m = 0; m < 3; ++m)
-        {
-            const auto block = juce::Rectangle<int> (pad + m * (panelW + gapPx), y, panelW, panelH);
-            putNode ("panel." + juce::String (m), block, {}, 20, 20);
-            buildPanelContents (m, block);
-        }
-        y += panelH + 8;
-
-        const int bottomH = 48;
-        const int kbH = juce::jlimit (64, 88, getHeight() / 10);
-        const int bottomY = getHeight() - pad - bottomH;
-        const int kbY = bottomY - 8 - kbH;
-        const int eqY = y + 8;
-        const int eqH = juce::jmax (80, kbY - 8 - eqY);
-
-        putNode ("eq", { pad, eqY, W - pad * 2, eqH }, {}, 20, 8);
-        putNode ("kb", { pad, kbY, W - pad * 2, kbH }, {}, 20, 8);
-        putNode ("bottom", { pad, bottomY, W - pad * 2, bottomH }, {}, 20, 6);
-    }
-
-    /** Единственное место, где модель превращается в bounds. */
-    /** Содержимое панели — в ЛОКАЛЬНЫХ координатах панели. Не пишет в модель.
-
-        Ручка 8 cells, подпись 2, строка 5, зазор 1. При нехватке места
-        размеры уменьшаются вниз пропорционально. */
     void layoutPanelContentsLocal (int m, juce::Rectangle<int> win)
     {
         auto& mod = modules[(size_t) m];
@@ -1757,6 +1894,16 @@ public:
             const int newBottom = getHeight() - margin;
             if (newBottom > bottomArea.getY() + Grid::cell)
                 bottomArea = bottomArea.withBottom (newBottom);
+        }
+
+        if (const auto* n = model.find ("controls"))
+        {
+            controlsArea = scaled (n->rect);
+            if (controlsPanel != nullptr)
+            {
+                controlsPanel->setBounds (controlsArea);
+                controlsPanel->setVisible (true);
+            }
         }
 
         eqLabel->setBounds (eqArea.getX() + 12, eqArea.getY() + 6, 120, 14);
@@ -2002,20 +2149,10 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (theme.bg);
-        // header
-        juce::ColourGradient hg (theme.panelHi.brighter (0.06f), 0, 0, theme.panel.darker (0.1f), 0, 96, false);
-        g.setGradientFill (hg); g.fillRect (0, 0, getWidth(), 96);
-        g.setColour (theme.stroke); g.drawHorizontalLine (96, 0, (float) getWidth());
-
-        // Заголовок ровно как в TrePan: jlimit (30, 50, blockHeight * 0.72),
-        // bold DejaVu Serif, выровнен по левому краю блока.
-        {
-            auto block = titleArea.toFloat();
-            const auto f = Defaults::titleFontFor ((int) block.getHeight());
-            g.setColour (theme.text);
-            g.setFont (f);
-            g.drawText ("SurgeUI", block, juce::Justification::centredLeft, false);
-        }
+        // Шапка рисуется тем же кодом, что и у любого плагина на SurgeUI:
+        // геометрия и пиксели приходят из HIG, а не из этого файла.
+        SurgeHeader::drawChrome (g, { 0, 0, getWidth(), HIG::headerHeight },
+                                 theme, kAppTitle, kAppSubtitle);
 
         // stage
         auto s = stageArea.toFloat();
@@ -2065,10 +2202,6 @@ public:
         buildHeader();
         placeFromModel();
 
-        const auto subY = Defaults::headerHeight - Defaults::subtitleBottomGap;
-        subtitle->setBounds (Defaults::titleX, subY, 460, Defaults::subtitleHeight);
-        subtitle->setFont (juce::Font (juce::FontOptions (12.0f)));
-        subtitle->setJustificationType (juce::Justification::centredLeft);
     }
 
     void timerCallback() override
@@ -2118,8 +2251,7 @@ public:
     bool isAnyCardOpen() const
     {
         return aboutCard->isVisible() || settingsCard->isVisible()
-            || (helpCard != nullptr && helpCard->isVisible())
-            || (controlsCard != nullptr && controlsCard->isVisible());
+            || (helpCard != nullptr && helpCard->isVisible());
     }
 
     void closeAllCards()
@@ -2127,7 +2259,6 @@ public:
         hideAbout();
         hideHelp();
         hideSettings();
-        if (controlsCard != nullptr) controlsCard->setVisible (false);
     }
 
     void toggleSettings()
@@ -2139,7 +2270,11 @@ public:
     void showSettings()
     {
         closeAllCards();
-        settingsCard->showIn (*this, -1, 200);
+        // Высота считается из раскладки: заголовок 36, тема 28, переключатель
+        // 24, подсказки 32 и 22, кнопка Controls 26, плюс отступы и поля
+        // плашки. Жёсткие 200 px обрезали кнопку «Show all controls»,
+        // и плашку Controls нельзя было открыть вовсе.
+        settingsCard->showIn (*this, -1, 372);
         settingsButton->setCardOpen (true);
     }
 
@@ -2187,18 +2322,16 @@ public:
         place ("header.redo", redoButton, size);
         headerCursorX -= Defaults::groupGap - gap;
 
-        const int abW = size * 2 + gap;
+        // AB — три квадрата подряд: A, стрелка, B. Ширина считается из тех
+        // же size/gap, что и у одиночных кнопок, поэтому ряд ровный.
+        const int abW = size * 3 + gap * 2;
         {
             auto r = juce::Rectangle<int> (headerCursorX - abW, inset, abW, size);
             putNode ("header.ab", r, {}, 0, 0, false);
             headerCursorX = r.getX() - Defaults::groupGap;
         }
 
-        {
-            const int rw = 72;
-            auto r = juce::Rectangle<int> (headerCursorX - rw, inset, rw, size);
-            putNode ("header.reset", r, {}, 0, 0, false);
-        }
+        place ("header.reset", resetButton, size);
     }
 
     int headerCursorX = 0;
@@ -2360,7 +2493,7 @@ public:
 private:
     DemoProcessor& proc;
     SurgeLookAndFeel lnf;
-    Theme theme = Theme::clinical();
+    Theme theme = Theme::defaultTheme();
 
     juce::Rectangle<int> titleArea;
     juce::ValueTree savedForDice;
@@ -2368,12 +2501,12 @@ private:
     int activeSlot = 0;
     bool hasDiceSave = false;
     juce::Rectangle<int> helpButtonArea, diceButtonArea;
-    juce::Label* subtitle = nullptr;
     juce::TextButton* helpButton = nullptr;
     SettingsButton* settingsButton = nullptr;
     juce::TooltipWindow* tooltip = nullptr;
     HelpCard* helpCard = nullptr;
-    CardOverlay* controlsCard = nullptr;
+    ControlsPage* controlsPanel = nullptr;
+    juce::Rectangle<int> controlsArea;
 
     // Режим раскладки: сетка поверх, элементы шапки тянутся мышью,
     // координаты квантуются по Grid::cell и пишутся в layout.json.

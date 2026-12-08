@@ -1,0 +1,44 @@
+{
+  "name": "default",
+  "colours": {
+    "bg": "#111110",
+    "panel": "#1a1917",
+    "panelHi": "#242220",
+    "stroke": "#35322e",
+    "divider": "#2e2b27",
+    "text": "#d9d2c5",
+    "textDim": "#8d867a",
+    "metalHi": "#b6afa2",
+    "metalLo": "#0d0c0b",
+    "track": "#0f0e0d",
+    "fill": "#8c8f8a",
+    "grip": "#a8a296",
+    "btn": "#2a2824",
+    "btnHi": "#3a3730",
+    "glass": "#0b0b0a",
+    "trem": "#b9a06a",
+    "pan": "#8d9899",
+    "dop": "#9a705c",
+    "warn": "#a8493a",
+    "ok": "#5f7f6a",
+    "info": "#6a7f8f",
+    "active": "#c2a26e",
+    "ledOff": "#3a3730",
+    "ledOn": "#8aa17f",
+    "keyWhite": "#c9c1ae",
+    "keyBlack": "#1a1917",
+    "selection": "#3a3730",
+    "scrollThumb": "#5a554c",
+    "menuHighlight": "#3a3730"
+  },
+  "fonts": {
+    "fontTitle": [
+      "DejaVu Serif",
+      1.0
+    ],
+    "fontBody": [
+      "DejaVu Sans",
+      1.0
+    ]
+  }
+}

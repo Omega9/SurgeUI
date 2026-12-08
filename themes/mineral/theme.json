@@ -1,0 +1,44 @@
+{
+  "name": "mineral (холодный сланец)",
+  "colours": {
+    "bg": "#070f13",
+    "panel": "#0c1a20",
+    "panelHi": "#12242c",
+    "stroke": "#1f4450",
+    "divider": "#193841",
+    "text": "#c4e0e6",
+    "textDim": "#6c8c96",
+    "metalHi": "#9fc4cc",
+    "metalLo": "#04090c",
+    "track": "#030709",
+    "fill": "#58808c",
+    "grip": "#7aa8b6",
+    "btn": "#112229",
+    "btnHi": "#1a3540",
+    "glass": "#030708",
+    "trem": "#4fd0c6",
+    "pan": "#5a9ad8",
+    "dop": "#8a6ad8",
+    "warn": "#d85050",
+    "ok": "#4fc08a",
+    "info": "#5a9ad8",
+    "active": "#6fe0d6",
+    "ledOff": "#1a3540",
+    "ledOn": "#4fd0a0",
+    "keyWhite": "#cfe0e4",
+    "keyBlack": "#0a1418",
+    "selection": "#1a3540",
+    "scrollThumb": "#3d5a64",
+    "menuHighlight": "#1a3540"
+  },
+  "fonts": {
+    "fontTitle": [
+      "DejaVu Sans",
+      1.0
+    ],
+    "fontBody": [
+      "DejaVu Sans",
+      0.96
+    ]
+  }
+}
