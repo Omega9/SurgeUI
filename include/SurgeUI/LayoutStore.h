@@ -2,6 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "SurgeUI/Grid.h"
+#include <map>
 
 namespace surge
 {
@@ -103,6 +104,11 @@ public:
 
     const std::vector<LayoutItem>& items() const noexcept { return entries; }
 
+    /** Text stored with an entry, used by the page's editor for the title
+        and captions. Empty when the name is unknown or carries no text. */
+    juce::String getText (const juce::String& name) const;
+    void setText (const juce::String& name, const juce::String& text);
+
     /** All entries on the raster? Used before export and in tests. */
     bool allOnGrid() const;
     juce::StringArray offGridItems() const;
@@ -112,20 +118,37 @@ public:
 
     /** Where layout.json lives for a running program.
 
-        Order: the folder of the executable (standalone next to SurgeUIDemo),
-        then the current working directory, then the plugin bundle folder
-        (VST3: .../Contents/x86_64-linux). The first existing file wins and is
-        kept in `file` so Export writes back to the same place. */
-    static juce::File findExisting (const juce::String& fileName = "layout.json");
+        Default location, for every SurgeUI plugin and the demo alike:
+        <userApplicationDataDirectory>/Omega9/<appName>/<fileName>.
+        The per-user folder is the one place that is the same in every host,
+        in a standalone run and after a reinstall, and grouping products under
+        "Omega9" keeps the user folder readable.
 
-    /** Same search, but always returns a writable path when no file exists:
-        the executable folder if it is writable, otherwise the working
-        directory. */
-    static juce::File findOrCreatePath (const juce::String& fileName = "layout.json");
+        `appName` is the product name ("Autophony", "SurgeUIDemo"). When it is
+        empty only the legacy search below runs, so old call sites keep
+        working and nothing has to be migrated in one step.
+
+        Legacy fallback, used only when no user file exists yet: the folder of
+        the executable, the working directory, the application folder. A file
+        found there is still picked up, so an existing design does not vanish
+        after the update. */
+    static juce::File findExisting (const juce::String& fileName = "layout.json",
+                                    const juce::String& appName = {});
+
+    /** The folder every SurgeUI product uses for its settings:
+        <userApplicationDataDirectory>/Omega9/<appName>. Created on demand. */
+    static juce::File userDataDir (const juce::String& appName);
+
+    /** Same search as findExisting, but always returns a writable path when no
+        file exists: the user folder when `appName` is given, otherwise the
+        executable folder if writable, then the working directory. */
+    static juce::File findOrCreatePath (const juce::String& fileName = "layout.json",
+                                        const juce::String& appName = {});
 
 private:
     juce::File file;
     std::vector<LayoutItem> entries;
+    std::map<juce::String, juce::String> texts;
     bool loaded = false;
     int referenceWidth = 0;
     int referenceHeight = 0;

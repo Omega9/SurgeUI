@@ -11,6 +11,7 @@ class SurgeLookAndFeel : public juce::LookAndFeel_V4, public ThemeAware
 {
 public:
     SurgeLookAndFeel();
+    ~SurgeLookAndFeel() override;
 
     void applyTheme (const Theme&) override;
 

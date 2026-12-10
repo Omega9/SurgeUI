@@ -19,6 +19,11 @@ public:
     /** Called from a 30 Hz timer of the editor. */
     void tick (double dtSeconds);
 
+    /** Jumps the pointer to a value without easing. For controls whose value
+        is set by the owner (a companion display), so the beat of the 30 Hz
+        tick does not lag behind the source. */
+    void setShownImmediately (double value);
+
     /** 0..1 indicator: draws an outer arc while the host automates the param. */
     void setAutomationAmount (float n) { automation = juce::jlimit (0.0f, 1.0f, n); }
     void setTouched (bool t) { touched = t; }

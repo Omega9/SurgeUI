@@ -10,6 +10,8 @@ DiceButton::DiceButton() : juce::Button ("dice")
     ThemeManager::get().add (this);
 }
 
+DiceButton::~DiceButton() { ThemeManager::get().remove (this); }
+
 void DiceButton::setFace (int newFace)
 {
     face = juce::jlimit (1, 6, newFace);

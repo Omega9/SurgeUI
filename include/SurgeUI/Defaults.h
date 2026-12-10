@@ -14,11 +14,15 @@ struct Defaults
     static constexpr int headerHeight    = 96;
     static constexpr int headerPadding   = 24;
 
-    /** Square header buttons (DICE, help, undo...). */
-    static constexpr int buttonSize      = 40;
-    static constexpr int buttonGap       = 8;    // и внутри пар, и между группами
-    static constexpr int groupGap        = 16;   // между соседними группами/одиночками
-    static constexpr int buttonInsetY    = 28;   // vertical offset inside the header
+    /** Square header buttons (DICE, help, undo...).
+
+        Must track HIG: the header layout lives in HIG, Defaults is the
+        convenience copy older call sites read. Both are 28 now — the 40 px
+        slabs consumed a third of the header width for no information. */
+    static constexpr int buttonSize      = 28;
+    static constexpr int buttonGap       = 6;
+    static constexpr int groupGap        = 12;
+    static constexpr int buttonInsetY    = headerHeight / 2 - buttonSize / 2;
 
     /** Title block, drawn exactly like TrePan. */
     static constexpr int titleX          = 24;

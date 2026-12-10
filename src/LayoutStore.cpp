@@ -18,11 +18,17 @@ bool LayoutStore::load()
 
     auto items = v.getProperty ("items", {});
     auto* arr = items.getArray();
-    if (arr == nullptr) return false;
+
+    // The design page writes a different shape: {"plugin":{w,h},
+    // "elements":{name:{x,y,w,h,text}}}. It is a first-class format here, so a
+    // saved page loads without hand-editing. A file may hold both.
+    const bool pageFormat = (arr == nullptr) && v.hasProperty ("elements");
+
+    if (arr == nullptr && ! pageFormat) return false;
 
     const int gc = (int) v.getProperty ("grid", (double) Grid::cell);
 
-    for (auto& it : *arr)
+    for (auto& it : arr != nullptr ? *arr : juce::Array<juce::var>{})
     {
         if (! it.isObject()) continue;
         LayoutItem e;
@@ -61,6 +67,52 @@ bool LayoutStore::load()
         entries.push_back (e);
     }
 
+    if (pageFormat)
+    {
+        texts.clear();
+        const auto elements = v.getProperty ("elements", {});
+        auto* o = elements.getDynamicObject();
+        if (o != nullptr)
+            for (const auto& p : o->getProperties())
+            {
+                const auto name = p.name.toString();
+                if (name.isEmpty() || ! p.value.isObject()) continue;
+
+                const int x = (int) juce::roundToInt ((double) p.value.getProperty ("x", 0));
+                const int y = (int) juce::roundToInt ((double) p.value.getProperty ("y", 0));
+                const int w = juce::jmax (Grid::cell, (int) juce::roundToInt ((double) p.value.getProperty ("w", 0)));
+                const int h = juce::jmax (Grid::cell, (int) juce::roundToInt ((double) p.value.getProperty ("h", 0)));
+                if (w <= 0 || h <= 0) continue;
+
+                entries.push_back ({ name,
+                                     { x / (float) Grid::cell, y / (float) Grid::cell,
+                                       w / (float) Grid::cell, h / (float) Grid::cell },
+                                     LayoutItem::Anchor::topLeft });
+
+                const auto t = p.value.getProperty ("text", "").toString();
+                if (t.isNotEmpty()) texts[name] = t;
+            }
+
+        const auto pluginVar = v.getProperty ("plugin", {});
+        if (pluginVar.isObject())
+        {
+            referenceWidth  = (int) juce::roundToInt ((double) pluginVar.getProperty ("w", 0));
+            referenceHeight = (int) juce::roundToInt ((double) pluginVar.getProperty ("h", 0));
+        }
+
+        loaded = ! entries.empty();
+        return loaded;
+    }
+
+    // Texts: the page lets a designer retype a title or a caption, and the
+    // plugin reads it back from here.
+    texts.clear();
+    const auto textsVar = v.getProperty ("texts", {});
+    if (textsVar.isObject())
+        if (auto* o = textsVar.getDynamicObject())
+            for (const auto& p : o->getProperties())
+                texts[p.name.toString()] = p.value.toString();
+
     referenceWidth = (int) v.getProperty ("referenceWidth", 0);
     referenceHeight = (int) v.getProperty ("referenceHeight", 0);
     loaded = ! entries.empty();
@@ -69,8 +121,33 @@ bool LayoutStore::load()
 }
 
 // ------------------------------------------------------------------ locate
-juce::File LayoutStore::findExisting (const juce::String& fileName)
+juce::File LayoutStore::userDataDir (const juce::String& appName)
 {
+    // One vendor folder for every SurgeUI product: a user folder is a list of
+    // names a person reads, and "Omega9" keeps that list short. The product
+    // name inside it separates the files of each plugin.
+    auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                    .getChildFile ("Omega9");
+
+    if (appName.isNotEmpty())
+        base = base.getChildFile (appName);
+
+    base.createDirectory();
+    return base;
+}
+
+juce::File LayoutStore::findExisting (const juce::String& fileName, const juce::String& appName)
+{
+    // The user folder is tried first: it is the one location that survives a
+    // reinstall, exists in every host, and is writable.
+    if (appName.isNotEmpty())
+    {
+        const auto userFile = userDataDir (appName).getChildFile (fileName);
+        if (userFile.existsAsFile()) return userFile;
+    }
+
+    // Legacy search, kept so a design saved next to the binary before this
+    // change is still found instead of silently disappearing.
     for (const auto& dir : {
              juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory(),
              juce::File::getCurrentWorkingDirectory(),
@@ -83,10 +160,14 @@ juce::File LayoutStore::findExisting (const juce::String& fileName)
     return {};
 }
 
-juce::File LayoutStore::findOrCreatePath (const juce::String& fileName)
+juce::File LayoutStore::findOrCreatePath (const juce::String& fileName, const juce::String& appName)
 {
-    // Only an existing file is picked up on start; this helper is used when
-    // the file is about to be written (Export) and nothing exists yet.
+    // Writing always goes to the user folder when the product is known: a
+    // path next to a VST3 lands inside the host's folder and is lost on the
+    // next host update, which is exactly what the user folder avoids.
+    if (appName.isNotEmpty())
+        return userDataDir (appName).getChildFile (fileName);
+
     auto exeDir = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory();
     if (exeDir == juce::File() || ! exeDir.isDirectory())
         exeDir = juce::File::getSpecialLocation (juce::File::currentApplicationFile).getParentDirectory();
@@ -122,6 +203,14 @@ bool LayoutStore::save() const
     if (referenceHeight > 0)
         root->setProperty ("referenceHeight", referenceHeight);
     root->setProperty ("items", arr);
+
+    if (! texts.empty())
+    {
+        juce::DynamicObject::Ptr tx (new juce::DynamicObject());
+        for (const auto& [k, v2] : texts)
+            tx->setProperty (k, v2);
+        root->setProperty ("texts", juce::var (tx.get()));
+    }
     (void) cells;
 
     return file.replaceWithText (juce::JSON::toString (juce::var (root.get()), false));
@@ -200,6 +289,19 @@ bool LayoutStore::allOnGrid() const
         if (! Grid::onGrid (r)) return false;
     }
     return true;
+}
+
+juce::String LayoutStore::getText (const juce::String& name) const
+{
+    if (const auto it = texts.find (name); it != texts.end()) return it->second;
+    return {};
+}
+
+void LayoutStore::setText (const juce::String& name, const juce::String& text)
+{
+    if (name.isEmpty()) return;
+    if (text.isEmpty()) texts.erase (name);
+    else texts[name] = text;
 }
 
 juce::StringArray LayoutStore::offGridItems() const

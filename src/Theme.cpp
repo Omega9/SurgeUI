@@ -37,6 +37,8 @@ const juce::Array<Theme::Token>& Theme::tokens()
         { "active",      &Theme::active },
         { "ledOff",      &Theme::ledOff },
         { "ledOn",       &Theme::ledOn },
+        { "glow",        &Theme::glow },
+        { "hot",         &Theme::hot },
         { "keyWhite",    &Theme::keyWhite },
         { "keyBlack",    &Theme::keyBlack },
         { "selection",   &Theme::selection },
@@ -109,6 +111,11 @@ Theme Theme::defaultTheme()
     t.active   = c (0xc2a26e);
     t.ledOff   = c (0x3a3730);
     t.ledOn    = c (0x8aa17f);
+    // Выводятся из ledOn и active, а не задаются отдельно: тема, не знающая
+    // о glow/hot, получает осмысленное свечение того же оттенка, что её
+    // собственная подсветка, без правки JSON.
+    t.glow     = t.ledOn.brighter (0.45f);
+    t.hot      = t.active.brighter (0.35f);
     t.keyWhite = c (0xc9c1ae);
     t.keyBlack = c (0x1a1917);
     t.selection = c (0x3a3730);
@@ -408,9 +415,27 @@ void ThemeManager::rescan()
             // Папка default встроенная и отдельно не грузится.
             if (dir.getFileName().equalsIgnoreCase ("default")) continue;
 
-            auto t = Theme::loadFromDirectory (dir, Theme::defaultTheme());
-            t.fallbackDir = defaultDir;
+            // Шаблон наследования: "extends": "vector" или "raster" делает
+            // тему вариантом шаблона, а не копией. Недостающие ключи берутся
+            // из родителя, поэтому альтернативная палитра — это 10 строк
+            // цвета поверх шаблона, а не полный файл.
+            juce::String parentName = "default";
+            if (auto* o = juce::JSON::parse (dir.getChildFile ("theme.json")
+                                                 .loadFileAsString()).getDynamicObject())
+                if (auto e = o->getProperty ("extends"); e.toString().isNotEmpty())
+                    parentName = e.toString();
+
+            Theme parent = Theme::defaultTheme();
+            if (! parentName.equalsIgnoreCase ("default"))
+                for (const auto& existing : themes)
+                    if (existing.name.equalsIgnoreCase (parentName)) { parent = existing; break; }
+
+            auto t = Theme::loadFromDirectory (dir, parent);
+            t.fallbackDir = parentName.equalsIgnoreCase ("default")
+                                ? defaultDir : root.getChildFile (parentName);
+            t.parentName = parentName;
             juce::Logger::writeToLog ("loaded " + dir.getFileName() + " -> name=" + t.name
+                                      + " extends=" + t.parentName
                                       + " bg=" + t.bg.toDisplayString (true)
                                       + " fontTitle=" + t.fontTitle
                                       + " x" + juce::String (t.fontScaleTitle, 2)
@@ -442,6 +467,15 @@ void ThemeManager::rescan()
 
 void ThemeManager::setTheme (const Theme& t)
 {
+    // A theme applied from a preset or a file outside the themes root must
+    // still appear in the list: otherwise the picker opens on a blank row
+    // because nothing matches the active name.
+    bool known = false;
+    for (const auto& k : themes)
+        if (k.name.equalsIgnoreCase (t.name)) { known = true; break; }
+    if (! known && t.name.isNotEmpty())
+        themes.add (t);
+
     theme = t;
     juce::Logger::writeToLog ("setTheme \"" + t.name + "\" bg=" + t.bg.toDisplayString (true)
                               + " clients=" + juce::String (clients.size()));

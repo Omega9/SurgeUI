@@ -80,8 +80,37 @@ SettingsButton::~SettingsButton() { ThemeManager::get().remove (this); }
 
 void SettingsButton::applyTheme (const Theme&) { repaint(); }
 
+void SettingsButton::mouseDown (const juce::MouseEvent& e)
+{
+    if (e.mods.isPopupMenu())
+    {
+        // Секретный вход в редактор раскладки: три ПКМ подряд. Пауза больше
+        // полутора секунд обнуляет счёт, чтобы случайный клик не «заряжал»
+        // кнопку на будущее.
+        const auto now = juce::Time::getMillisecondCounter();
+        if (now - lastSecretMs > 1500) secretCount = 0;
+        lastSecretMs = now;
+        ++secretCount;
+
+        juce::Logger::writeToLog ("settings right click " + juce::String (secretCount)
+                                  + " of " + juce::String (secretClicks));
+
+        if (secretCount >= secretClicks)
+        {
+            secretCount = 0;
+            if (onSecretLayoutEntry) onSecretLayoutEntry();
+        }
+        return;
+    }
+
+    juce::Button::mouseDown (e);
+}
+
 void SettingsButton::mouseUp (const juce::MouseEvent& e)
 {
+    // ПКМ не открывает обычную плашку: она занята секретным жестом.
+    if (e.mods.isPopupMenu()) return;
+
     juce::Button::mouseUp (e);
     if (! e.mouseWasDraggedSinceMouseDown() && isEnabled())
         if (onClick) onClick();

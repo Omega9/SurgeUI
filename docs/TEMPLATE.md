@@ -124,6 +124,52 @@ layout.offGridItems();                           // проверка перед 
 между группами 2 cells (16), правый край на линии сетки. Пара UNDO/REDO
 идёт через 1 cell, от DICE — через 2 cells.
 
+## 5b. HTML-редактор раскладки — `SurgeUI/LayoutHtml.h`
+
+Стандартный способ проектировать интерфейс: страница в браузере из тех же
+чисел, что читает `resized()`. Ничего устанавливать не нужно, плагин при
+этом не обязан быть запущен.
+
+```cpp
+std::vector<surge::LayoutHtmlItem> items;
+
+surge::LayoutHtmlItem it;
+it.name = "scale";          // ключ модели
+it.kind = "block";          // block | knob | label | tab | panel
+it.caption = it.text = "scale";
+it.fallback = dial.getBounds();   // реальные размеры из редактора
+items.push_back (it);
+
+surge::LayoutHtml::writeFile (path, items, { getWidth(), getHeight() },
+                              surge::ThemeManager::get().getTheme(), "Autophony");
+```
+
+Что умеет страница:
+
+- перетаскивать и **изменять размер** любого элемента, включая само окно
+  (уголок в правом нижнем углу сцены);
+- добавлять нефункциональные блоки, панели, вкладки и подписи —
+  `+ block`, `+ panel`, `+ tabs`, `+ text`;
+- менять текст любого элемента и его кегль: поле **Text** в панели;
+- отдавать JSON (**Copy JSON**) и принимать его обратно (**Apply JSON**).
+
+Обратный путь — тоже библиотечный:
+
+```cpp
+surge::LayoutHtmlResult r;
+surge::LayoutHtml::parse (json, r);        // окно + все элементы с текстами
+surge::LayoutHtml::apply (json, layout);   // пишет в LayoutStore, возвращает число
+juce::String t = surge::LayoutHtml::textOf (r, "title");
+```
+
+`apply()` обновляет и `referenceWidth/Height` — окно, выставленное на
+странице, становится базовым размером. Тексты приходят вместе с
+геометрией, поэтому переименование заголовка на странице попадает в
+программу. Сетка — та же 8 px: всё, что двигается, квантуется по `Grid::cell`.
+
+В демо: **Ctrl+клик** по шестерёнке пишет `surgeui-layout.html`.
+В Autophony — то же самое, `autophony-layout.html`.
+
 ### Режим раскладки в демо
 
 `L` — включить/выключить. Поверх окна: сетка 8 px (мажорные линии через

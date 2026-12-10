@@ -25,6 +25,8 @@
     "active": "#f0c060",
     "ledOff": "#4a3a1a",
     "ledOn": "#c8d060",
+    "glow": "#d8e08a",
+    "hot": "#ffd47a",
     "keyWhite": "#ece0c0",
     "keyBlack": "#22190c",
     "selection": "#54401c",

@@ -9,6 +9,15 @@ SurgeLookAndFeel::SurgeLookAndFeel()
     ThemeManager::get().add (this);
 }
 
+// Must unregister: the manager keeps raw pointers and calls applyTheme on
+// them. Without this, closing a plugin window left a dangling client behind,
+// and the next setTheme (for example when a second instance opened) called
+// through freed memory - that was the REAPER crash.
+SurgeLookAndFeel::~SurgeLookAndFeel()
+{
+    ThemeManager::get().remove (this);
+}
+
 void SurgeLookAndFeel::applyTheme (const Theme& t)
 {
     active = t;
@@ -357,13 +366,15 @@ void SurgeLookAndFeel::drawLinearSliderBackground (juce::Graphics& g, int x, int
     // Thin track from the theme: a dark recess with a single outline, the same
     // weight as a text field border. Before, LookAndFeel_V4 painted a thick
     // system-blue rail that read as a different product in this palette.
-    auto area = juce::Rectangle<int> (x, y, w, h).toFloat();
-    const float trackH = 4.0f;
-    auto track = area.withSizeKeepingCentre (area.getWidth() - 8.0f, trackH);
-    g.setColour (active.track.brighter (0.09f));
-    g.fillRoundedRectangle (track, trackH * 0.5f);
-    g.setColour (active.stroke);
-    g.drawRoundedRectangle (track.reduced (0.5f), trackH * 0.5f, 1.0f);
+    // The track sat at lum 14 on a panel at lum 25: 11 levels of contrast, and
+    // a 4 px line that JUCE clipped to a partial repaint. It read as absent.
+    // It is now drawn as a recessed groove: a dark trough with a light rim,
+    // so the line exists whether or not anything is filled.
+    // Intentionally empty: everything is drawn in drawLinearSlider below.
+    // JUCE calls this BEFORE drawLinearSlider, so painting a track here put a
+    // flat bar under the groove and the filled part, and the line looked
+    // inconsistent — present at 33 %, gone at 0.
+    juce::ignoreUnused (g, x, y, w, h);
 }
 
 void SurgeLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h,
@@ -376,22 +387,44 @@ void SurgeLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w,
         return;
     }
 
+    // JUCE has already removed the value box from this rect
+    // (LookAndFeel_V2::getSliderLayout does sliderBounds.removeFromRight),
+    // so the track uses the whole width it is given. Trimming it again made
+    // the line stop short of the thumb.
     auto area = juce::Rectangle<int> (x, y, w, h).toFloat();
     const bool vertical = style == juce::Slider::LinearVertical;
-    const float trackH = 4.0f;
+
+    // The groove used to be active.track.darker(0.35f): #0a0908 on a #1a1917
+    // panel, which is invisible. Only the filled part showed, so a slider at
+    // its minimum looked like it had no line at all. The groove is now the
+    // stroke colour, clear at any value.
+    const float trackH = juce::jmin (10.0f, juce::jmax (5.0f, area.getHeight() * 0.30f));
     auto track = vertical ? area.withSizeKeepingCentre (trackH, area.getHeight() - 8.0f)
                           : area.withSizeKeepingCentre (area.getWidth() - 8.0f, trackH);
 
+    // The groove must read at EVERY value, including zero where the filled
+    // part has no width. active.track (#0f0e0d) is DARKER than the #1a1917
+    // panel, so a rail filled with it disappeared and only the brass fill was
+    // left — which is exactly what the screenshots showed. The rail is now a
+    // solid mid tone plus its own outline: visible with nothing filled.
+    g.setColour (active.textDim.withAlpha (0.55f));
+    g.fillRoundedRectangle (track, trackH * 0.5f);
+    g.setColour (active.textDim.withAlpha (0.85f));
+    g.drawRoundedRectangle (track.reduced (0.5f), trackH * 0.5f, 1.0f);
+
     // Заполненная часть — латунь из палитры (grip), а не trem: жёлтый
     // акцент модуля на нейтральном ползунке читался как чужой цвет.
-    auto filled = vertical ? track.withTop (pos) : track.withRight (pos);
-    g.setColour (active.grip.withMultipliedAlpha (0.55f));
-    g.fillRoundedRectangle (filled, trackH * 0.5f);
+    if (pos > track.getX() + 0.5f)
+    {
+        auto filled = vertical ? track.withTop (pos) : track.withRight (pos);
+        g.setColour (active.grip.withMultipliedAlpha (0.85f));
+        g.fillRoundedRectangle (filled, trackH * 0.5f);
+    }
 
     // Ручка слайдера — тот же кругляш, что в свитче и чекбоксе.
     const float d = juce::jmax (12.0f, juce::jmin (area.getHeight() - 4.0f, 16.0f));
     const auto centre = vertical ? juce::Point<float> (area.getCentreX(), pos)
-                                 : juce::Point<float> (pos, area.getCentreY());
+                                 : juce::Point<float> (pos, track.getCentreY());
     const bool hot = slider.isMouseOverOrDragging();
     paintKnobBall (g, juce::Rectangle<float> (d, d).withCentre (centre), true, hot);
 }

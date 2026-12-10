@@ -19,11 +19,22 @@ namespace HIG
     inline constexpr int headerHeight     = 96;
     inline constexpr int headerPadding    = 24;
 
-    /** Square header buttons. */
-    inline constexpr int buttonSize       = 40;
-    inline constexpr int buttonGap        = 8;    // within a pair and between singles
-    inline constexpr int groupGap         = 16;   // between neighbouring groups
-    inline constexpr int buttonInsetY     = 28;   // vertical offset inside the strip
+    /** Square header buttons.
+
+        Compact on purpose: 28 px reads as hardware next to a 40 px slab, and
+        the whole action row loses 30 % of its width — that is what makes a
+        logo + title + preset bar + actions fit on one line without hiding
+        anything. */
+    inline constexpr int buttonSize       = 28;
+    inline constexpr int buttonGap        = 6;    // within a pair and between singles
+    inline constexpr int groupGap         = 12;   // between neighbouring groups
+    inline constexpr int buttonInsetY     = headerHeight / 2 - buttonSize / 2;   // vertically centred
+
+    /** When the action row cannot fit on one line, actions continue on a
+        second line. Two compact rows are still shorter than one slab row and
+        nothing has to be hidden. */
+    inline constexpr int actionRows       = 2;
+    inline constexpr int actionRowGap     = 6;
 
     /** Title block. */
     inline constexpr int titleX           = 24;

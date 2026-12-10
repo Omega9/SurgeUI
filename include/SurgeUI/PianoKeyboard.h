@@ -47,7 +47,9 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
     void applyTheme (const Theme&) override;
 
-    int noteAt (juce::Point<float>) const;
+    /** Hit test in the keyboard's own coordinates. Virtual so a plugin that
+        draws its keys differently can keep hit testing and painting in sync. */
+    virtual int noteAt (juce::Point<float>) const;
 
 private:
     int whiteKeyCount() const;

@@ -23,7 +23,21 @@ public:
     /** Opens the settings card; the card lives in the library so every plugin
         gets the same one. */
     std::function<void()> onClick;
+
+    /** Hidden entry point to the layout editor in a release build.
+
+        In a dev build the editor is a switch inside Settings, where it is
+        discoverable. In a release build there is no visible way in, but the
+        tool still has to be reachable for support: three right-clicks in a
+        row on the gear open it. Two consecutive right-clicks reset the count,
+        so a stray right-click cannot leave the build "armed". */
+    std::function<void()> onSecretLayoutEntry;
+
+    /** Right-clicks needed in a row to open the layout editor. */
+    static constexpr int secretClicks = 3;
+
     void applyTheme (const Theme&) override;
+    void mouseDown (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void paintButton (juce::Graphics&, bool over, bool down) override;
 
@@ -34,5 +48,7 @@ public:
 
 private:
     bool cardOpen = false;
+    int secretCount = 0;
+    juce::uint32 lastSecretMs = 0;
 };
 } // namespace surge

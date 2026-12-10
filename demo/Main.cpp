@@ -8,15 +8,21 @@
 #include <SurgeUI/StateStore.h>
 #include <SurgeUI/PianoKeyboard.h>
 #include <SurgeUI/EqCurve.h>
+#include <SurgeUI/HarmonicDial.h>
 #include <SurgeUI/ModulePanel.h>
 #include <SurgeUI/Defaults.h>
 #include <SurgeUI/CardOverlay.h>
+#include <SurgeUI/AboutCard.h>
+#include <SurgeUI/CardManager.h>
+#include <SurgeUI/KnobBank.h>
 #include <SurgeUI/DiceButton.h>
 #include <SurgeUI/ABCompare.h>
 #include <SurgeUI/SettingsButton.h>
 #include <SurgeUI/Grid.h>
 #include <SurgeUI/LayoutStore.h>
+#include <SurgeUI/LayoutHtml.h>
 #include <SurgeUI/LayoutModel.h>
+#include <SurgeUI/LayoutOverlay.h>
 #include <set>
 #include <SurgeUI/LayoutDefaults.h>
 #include <SurgeUI/SurgeTabbedComponent.h>
@@ -134,64 +140,10 @@ private:
     juce::Label title, body;
 };
 
-class AboutCard : public CardOverlay
-{
-public:
-    AboutCard() : CardOverlay ("About")
-    {
-        title.setFont (Defaults::cardTitleFont());
-        title.setText ("SurgeUI", juce::dontSendNotification);
-        title.setInterceptsMouseClicks (false, false);
-        addAndMakeVisible (title);
-
-        info.setFont (Defaults::cardLinkFont());
-        info.setJustificationType (juce::Justification::topLeft);
-        info.setInterceptsMouseClicks (false, false);
-        info.setText (juce::String ("Version: ") + "0.1.0\n"
-                      "Author: Eoin Gairleog aka Omega9\n"
-                      "Framework: JUCE " + juce::String (JUCE_MAJOR_VERSION) + "."
-                          + juce::String (JUCE_MINOR_VERSION) + "." + juce::String (JUCE_BUILDNUMBER) + "\n"
-                      "Vibcoded with GigaChat Reason", juce::dontSendNotification);
-        addAndMakeVisible (info);
-
-        link.setText ("omega9.web.app", juce::dontSendNotification);
-        link.setFont (Defaults::cardLinkFont());
-        link.setInterceptsMouseClicks (false, false);
-        link.setColour (juce::Label::textColourId, Theme::defaultTheme().trem);
-        addAndMakeVisible (link);
-    }
-
-    void applyTheme (const Theme& t) override
-    {
-        CardOverlay::applyTheme (t);
-        title.setColour (juce::Label::textColourId, t.text);
-        info.setColour (juce::Label::textColourId, t.text);
-        link.setColour (juce::Label::textColourId, t.trem);
-    }
-
-    /** Клик по ссылке открывает сайт; карточка при этом остаётся открытой. */
-    bool handleClick (const juce::Point<int>& p) override
-    {
-        if (link.getBounds().contains (p))
-        {
-            juce::URL ("https://omega9.web.app").launchInDefaultBrowser();
-            return true;
-        }
-        return false;
-    }
-
-protected:
-    void layoutContent (juce::Rectangle<int> a) override
-    {
-        title.setBounds (a.removeFromTop (40));
-        a.removeFromTop (6);
-        info.setBounds (a.removeFromTop (74));
-        link.setBounds (a.removeFromTop (20).withTrimmedLeft (60));
-    }
-
-private:
-    juce::Label title, info, link;
-};
+// AboutCard теперь живёт в библиотеке (SurgeUI/AboutCard.h): один класс
+// на все плагины, версия и фреймворк читаются из сборки, а дополнительные
+// строки/ссылки/кнопки добавляются через addLine/addLink/addAction.
+// Демо только заполняет идентичность.
 
 // ---------------------------------------------------------------------------
 // ThemeSwatchStrip — палитра темы живыми образцами: вместо произвольного
@@ -498,17 +450,21 @@ class SettingsCard : public CardOverlay
 public:
     SettingsCard() : CardOverlay ("Settings")
     {
+        title.setName ("card.Settings.title");
         title.setFont (Defaults::cardTitleFont());
         title.setText ("Settings", juce::dontSendNotification);
         title.setInterceptsMouseClicks (false, false);
         addAndMakeVisible (title);
 
+        themeLabel.setName ("card.Settings.themeLabel");
         themeLabel.setText ("Theme", juce::dontSendNotification);
         themeLabel.setFont (Defaults::cardLinkFont());
         themeLabel.setInterceptsMouseClicks (false, false);
         addAndMakeVisible (themeLabel);
 
-        themeBox = new juce::ComboBox(); addAndMakeVisible (themeBox);
+        themeBox = new juce::ComboBox();
+        themeBox->setName ("card.Settings.themeBox");
+        addAndMakeVisible (themeBox);
         rebuildThemeList();
         // Берём тему по ИНДЕКСУ ПУНКТА, а не getSelectedItemIndex():
         // после первого переключения onChange молчал, потому что индекс
@@ -537,6 +493,7 @@ public:
             repaint();
         };
 
+        layoutLabel.setName ("card.Settings.layoutLabel");
         layoutLabel.setText ("Layout editor", juce::dontSendNotification);
         layoutLabel.setFont (Defaults::cardLinkFont());
         layoutLabel.setInterceptsMouseClicks (false, false);
@@ -546,6 +503,7 @@ public:
         // bar and stretched it across the card. 36x18 is the same switch the
         // module panels use, only smaller.
         layoutSwitch = new juce::ToggleButton();
+        layoutSwitch->setName ("card.Settings.layoutSwitch");
         layoutSwitch->setButtonText ({});
         // ToggleButton would flip its own state first; the editor owns the
         // real mode and mirrors it back, so the switch shows what is true.
@@ -556,6 +514,7 @@ public:
                                   "layout.json sits next to the app or plugin.");
         addAndMakeVisible (layoutSwitch);
 
+        layoutHint.setName ("card.Settings.layoutHint");
         layoutHint.setText ("Ctrl+Shift+E toggles the editor too, but only while layout.json "
                             "is next to the program.",
                             juce::dontSendNotification);
@@ -563,6 +522,7 @@ public:
         layoutHint.setInterceptsMouseClicks (false, false);
         addAndMakeVisible (layoutHint);
 
+        hint.setName ("card.Settings.hint");
         hint.setText ("Settings are the template for every plugin: theme lives here.",
                       juce::dontSendNotification);
         hint.setFont (Defaults::cardBodyFont());
@@ -658,377 +618,6 @@ private:
 // зарегистрированные элементы с квантованием по Grid::cell и по Export
 // отдаёт json. Редактор только включает/выключает слой и передаёт список.
 // ---------------------------------------------------------------------------
-/** Имя принадлежит СОДЕРЖИМОМУ панели: "panel.N.knob.0", но не "panel.N".
-    Проверка по одной точке считала панель тоже содержимым, и блоки
-    панелей пропадали из редактора раскладки. */
-inline bool entersPanelArea (const juce::String& n)
-{
-    if (! n.startsWith ("panel.")) return false;
-    return n.indexOfChar ('.') != n.lastIndexOfChar ('.');
-}
-
-class LayoutOverlay : public juce::Component
-{
-public:
-    struct Item
-    {
-        juce::String name;
-        juce::Component* c = nullptr;     // если задан, bounds двигают его
-        juce::Rectangle<int>* rect = nullptr;  // прямоугольник-заглушку (ровно один из двух)
-        bool resizable = true;
-        juce::Rectangle<int> drawn;       // что рисовать; не пустое
-        juce::Rectangle<int> r() const
-        {
-            if (c != nullptr) return c->getBounds();
-            if (rect != nullptr) return *rect;
-            return drawn;
-        }
-    };
-
-    LayoutOverlay()
-    {
-        setInterceptsMouseClicks (true, false);
-        setWantsKeyboardFocus (true);
-    }
-
-    std::function<std::vector<Item>()> getItems;
-    std::function<void (const juce::String&, juce::Rectangle<int>, juce::Rectangle<int>)> onMove;
-    std::function<void()> onExport;
-    /** «Упаковать»: сдвигает именованные кнопки шапки вплотную к правому
-        краю, закрывая дыры, оставшиеся от кнопок, которых в этой шапке нет.
-        Отдельная кнопка, а не молчаливое поведение загрузки: раскладка не
-        должна меняться под руками без команды. */
-    std::function<void()> onPack;
-    /** "Alt layout" button in the top bar: swaps the working layout with
-        layout.alt.json, so blocks can be made compact without losing the
-        reference layout. */
-    std::function<void()> onSwapLayout;
-    /** Leaves the editor: Close on the bar, any click on the bar, right click. */
-    std::function<void()> onClose;
-    /** Reports the pointer position so the owner can show the contents of
-        the panel under it. */
-    std::function<void (juce::Point<int>)> onHover;
-
-    void paint (juce::Graphics& g) override
-    {
-        const auto& t = getTheme();
-        for (int x = 0; x < getWidth(); x += Grid::cell)
-        {
-            g.setColour (t.stroke.withAlpha ((x % (Grid::cell * 4) == 0) ? 0.35f : 0.13f));
-            g.drawVerticalLine (x, 0.0f, (float) getHeight());
-        }
-        for (int y = 0; y < getHeight(); y += Grid::cell)
-        {
-            g.setColour (t.stroke.withAlpha ((y % (Grid::cell * 4) == 0) ? 0.35f : 0.13f));
-            g.drawHorizontalLine (y, 0.0f, (float) getWidth());
-        }
-
-        if (getItems)
-            for (auto& it : getItems())
-            {
-                auto r = it.r();
-                if (r.isEmpty()) continue;
-                // Рамка рисуется там, где модель говорит: никаких фильтров
-                // по «зоне шапки» — они прятали сам заголовок.
-                if (r.getWidth() < Grid::cell || r.getHeight() < Grid::cell) continue;
-                const bool bad = ! Grid::onGrid (r);
-                // Заметная рамка: заливка по периметру + линия в 2 px.
-                // Раньше была одна линия trem при 0.85 на почти чёрном фоне,
-                // и на снимке экрана рамок не было видно вовсе.
-                g.setColour ((bad ? t.warn : t.ok).withAlpha (0.10f));
-                g.fillRect (r);
-                g.setColour (bad ? t.warn : t.ok.withAlpha (0.9f));
-                g.drawRect (r, 2.0f);
-                g.setColour (bad ? t.warn : t.text);
-                g.setFont (10.0f);
-                g.drawText (juce::String (Grid::cells (r.getX())) + "," + juce::String (Grid::cells (r.getY()))
-                                + "  " + juce::String (Grid::cells (r.getWidth())) + "x"
-                                + juce::String (Grid::cells (r.getHeight())),
-                            r.translated (0, -12), juce::Justification::centredLeft, false);
-
-                const bool active = &it == activeItem();
-                if (active) { g.setColour (t.ok); g.drawRect (r, 2.0f); }
-                if (active && it.resizable)
-                {
-                    g.setColour (t.ok);
-                    g.fillRect (resizeHandle (r));
-                    g.setColour (t.text);
-                    g.setFont (10.0f);
-                    g.drawText (juce::String (Grid::cells (r.getWidth())) + "x"
-                                    + juce::String (Grid::cells (r.getHeight())),
-                                r.translated (0, r.getHeight() + 2), juce::Justification::topLeft, false);
-                }
-            }
-
-        // The bar sits at the TOP: a bottom strip covered the very items the
-        // editor exists to move, and a drag near the window edge hit it.
-        auto bar = getLocalBounds().removeFromTop (barHeight).reduced (8, 0);
-        g.setColour (t.panelHi.withAlpha (0.97f));
-        g.fillRect (bar);
-        g.setColour (t.stroke);
-        g.drawRect (bar, 1.0f);
-        g.setColour (t.text);
-        g.setFont (11.0f);
-        g.drawText ("Layout: drag a block, corner resizes, Alt+drag inside a block moves its controls, arrows nudge, Ctrl+Z undo, Ctrl+Shift+E or Esc exits",
-                    bar.reduced (8, 0).withTrimmedRight (170), juce::Justification::centredLeft, false);
-        packBtn = bar.removeFromRight (80).reduced (2, 4);
-        g.setColour (t.btn.brighter (0.05f));
-        g.fillRoundedRectangle (packBtn.toFloat(), 4.0f);
-        g.setColour (t.stroke);
-        g.drawRoundedRectangle (packBtn.toFloat(), 4.0f, 1.0f);
-        g.setColour (t.text);
-        g.drawText ("Pack", packBtn, juce::Justification::centred, false);
-
-        exportBtn = bar.removeFromRight (80).reduced (2, 4);
-        g.setColour (t.btn.brighter (0.08f));
-        g.fillRoundedRectangle (exportBtn.toFloat(), 4.0f);
-        g.setColour (t.stroke);
-        g.drawRoundedRectangle (exportBtn.toFloat(), 4.0f, 1.0f);
-        g.setColour (t.text);
-        g.drawText ("Export", exportBtn, juce::Justification::centred, false);
-
-        swapBtn = bar.removeFromRight (96).reduced (2, 4);
-        g.setColour (t.btn.brighter (0.03f));
-        g.fillRoundedRectangle (swapBtn.toFloat(), 4.0f);
-        g.setColour (t.stroke);
-        g.drawRoundedRectangle (swapBtn.toFloat(), 4.0f, 1.0f);
-        g.setColour (t.textDim);
-        g.drawText ("Alt layout", swapBtn, juce::Justification::centred, false);
-
-        // The bar is the only place that always answers: a click here closes
-        // the editor, so it never traps the mouse in a mode with no exit.
-        closeBtn = bar.removeFromRight (72).reduced (2, 4);
-        g.setColour (t.btn);
-        g.fillRoundedRectangle (closeBtn.toFloat(), 4.0f);
-        g.setColour (t.trem.withAlpha (0.7f));
-        g.drawRoundedRectangle (closeBtn.toFloat(), 4.0f, 1.0f);
-        g.setColour (t.text);
-        g.drawText ("Close", closeBtn, juce::Justification::centred, false);
-    }
-
-    static constexpr int handleSize = 12;
-    /** Height of the editor bar at the top of the window. */
-    static constexpr int barHeight = 26;
-
-    juce::Rectangle<int> resizeHandle (juce::Rectangle<int> r) const
-    {
-        return { r.getRight() - handleSize, r.getBottom() - handleSize, handleSize, handleSize };
-    }
-
-    /** True when the name belongs to the contents of a block. */
-    static bool isInnerName (const juce::String& n) { return n.containsChar ('.'); }
-
-    /** `alt` = false: only top-level blocks are pickable.
-        `alt` = true: only the contents of blocks are pickable, topmost first.
-        Before, Alt was written into a flag nobody read, so Alt+drag did
-        nothing at all. */
-    int itemIndexAt (juce::Point<int> p, bool alt) const
-    {
-        if (! getItems) return -1;
-        auto items = getItems();
-        // Список приходит уже упорядоченным под ЭТОТ перебор: сначала
-        // крупные блоки (rank 0), затем шапка, затем содержимое панелей.
-        // Поэтому идём с начала: первый подходящий — самый крупный под
-        // курсором. Обратный проход выбирал содержимое панели и мелочи,
-        // а сам блок взять было невозможно.
-        // Без Alt: сначала мелкие контролы (шапка, содержимое панелей),
-        // затем крупные блоки. Иначе блок панели, накрывающий кноб целиком,
-        // выигрывал всегда и кноб было не взять. С Alt — только содержимое.
-        // Alt: только содержимое панелей, с первого прохода.
-        if (alt)
-        {
-            for (int i = 0; i < (int) items.size(); ++i)
-                if (! items[(size_t) i].r().isEmpty() && items[(size_t) i].r().contains (p)
-                    && entersPanelArea (items[(size_t) i].name))
-                    return i;
-            return -1;
-        }
-
-        // Без Alt: проход 1 — мелкие контролы (содержимое панелей и шапка),
-        // проход 2 — крупные блоки. Раньше здесь стоял return -1 на втором
-        // проходе, и STAGE/EQ/KEYBOARD/нижняя панель перестали выбираться.
-        for (int pass = 0; pass < 2; ++pass)
-            for (int i = 0; i < (int) items.size(); ++i)
-            {
-                const auto& it = items[(size_t) i];
-                if (it.r().isEmpty() || ! it.r().contains (p)) continue;
-                const bool small = entersPanelArea (it.name) || it.name.startsWith ("header.");
-                if ((pass == 0) != small) continue;
-                return i;
-            }
-        return -1;
-    }
-
-    /** The bar belongs to the overlay itself, never to a movable item. */
-    juce::Rectangle<int> barRect() const
-    {
-        return getLocalBounds().removeFromTop (barHeight);
-    }
-
-    const Item* activeItem() const
-    {
-        if (! getItems || activeIdx < 0) return nullptr;
-        static thread_local std::vector<Item> copy;
-        copy = getItems();
-        if (activeIdx >= (int) copy.size()) return nullptr;
-        return &copy[(size_t) activeIdx];
-    }
-
-    void pollAlt() { updateAlt (juce::ModifierKeys::getCurrentModifiersRealtime()); }
-
-    void updateAlt (const juce::ModifierKeys& m)
-    {
-        // Alt только разрешает хватать содержимое блоков; набор элементов
-        // от него не зависит и не перестраивается — это и давало прыжки.
-        // e.mods from a mouse event can be stale for a key pressed after the
-        // last move; the global state is the truth at click time.
-        const bool now = m.isAltDown() || juce::ModifierKeys::getCurrentModifiers().isAltDown()
-                      || juce::ModifierKeys::getCurrentModifiersRealtime().isAltDown();
-        altDown = now;
-    }
-
-    /** Alt pressed while the mouse is still never fires mouseMove; this is
-        the only callback JUCE gives for a bare modifier change. */
-    bool keyStateChanged (bool) override
-    {
-        updateAlt (juce::ModifierKeys::getCurrentModifiersRealtime());
-        return false;
-    }
-
-    void mouseMove (const juce::MouseEvent& e) override
-    {
-        updateAlt (e.mods);
-        if (onHover) onHover (e.getPosition());
-        const int idx = itemIndexAt (e.getPosition(), altDown);
-        bool onHandle = false;
-        if (idx >= 0 && getItems)
-        {
-            auto items = getItems();
-            const auto& it = items[(size_t) idx];
-            onHandle = e.getPosition().y > 60 && it.resizable
-                    && resizeHandle (it.r()).contains (e.getPosition());
-        }
-        const bool over = idx >= 0 || exportBtn.contains (e.getPosition())
-                       || packBtn.contains (e.getPosition());
-        setMouseCursor (onHandle ? juce::MouseCursor::BottomRightCornerResizeCursor
-                                 : over ? juce::MouseCursor::PointingHandCursor
-                                        : juce::MouseCursor::NormalCursor);
-    }
-
-    void mouseDown (const juce::MouseEvent& e) override
-    {
-        // Right click is the second way out: it never moves anything.
-        if (e.mods.isPopupMenu()) { if (onClose) onClose(); return; }
-        updateAlt (e.mods);
-        grabKeyboardFocus();
-        if (packBtn.contains (e.getPosition())) { if (onPack) onPack(); return; }
-        if (exportBtn.contains (e.getPosition())) { if (onExport) onExport(); return; }
-        if (swapBtn.contains (e.getPosition())) { if (onSwapLayout) onSwapLayout(); return; }
-        if (closeBtn.contains (e.getPosition())) { if (onClose) onClose(); return; }
-        if (barRect().contains (e.getPosition())) { if (onClose) onClose(); return; }
-        activeIdx = itemIndexAt (e.getPosition(), altDown);
-        juce::Logger::writeToLog ("down alt=" + juce::String (altDown ? 1 : 0)
-                                  + " idx=" + juce::String (activeIdx)
-                                  + (activeIdx >= 0 ? " name=" + getItems()[activeIdx].name : ""));
-        if (activeIdx < 0) { repaint(); return; }
-
-        auto items = getItems();
-        const auto& it = items[(size_t) activeIdx];
-        dragStart = it.r();
-        downAt = e.getPosition();
-        dragging = true;
-        resizing = it.resizable && e.getPosition().y > 60
-                && resizeHandle (it.r()).contains (e.getPosition());
-        editing = true;
-        setMouseCursor (resizing ? juce::MouseCursor::BottomRightCornerResizeCursor
-                                 : juce::MouseCursor::DraggingHandCursor);
-        repaint();
-    }
-
-    void mouseDrag (const juce::MouseEvent& e) override
-    {
-        if (! editing || ! getItems) return;
-        auto items = getItems();
-        if (activeIdx < 0 || activeIdx >= (int) items.size()) return;
-        const auto& it = items[(size_t) activeIdx];
-        const auto delta = e.getPosition() - downAt;
-
-        juce::Rectangle<int> r = dragStart;
-        if (resizing)
-            r = r.withSize (juce::jmax (Grid::cell, r.getWidth() + delta.x),
-                            juce::jmax (Grid::cell, r.getHeight() + delta.y));
-        else
-            r = r.withPosition (r.getPosition() + delta);
-
-        r = Grid::snap (r);
-        juce::Logger::writeToLog ("drag " + it.name + " -> " + r.toString());
-        if (onMove) onMove (it.name, r, dragStart);
-        repaint();
-    }
-
-    void mouseUp (const juce::MouseEvent&) override
-    {
-        if (editing && getItems && activeIdx >= 0)
-        {
-            auto items = getItems();
-            if (activeIdx < (int) items.size())
-            {
-                const auto& it = items[(size_t) activeIdx];
-                if (it.r() != dragStart)
-                    undo.push_back ({ it.name, dragStart });
-            }
-        }
-        dragging = resizing = editing = false;
-        setMouseCursor (juce::MouseCursor::NormalCursor);
-        repaint();
-    }
-
-    bool keyPressed (const juce::KeyPress& k) override
-    {
-        if ((k == juce::KeyPress ('z', juce::ModifierKeys::commandModifier, 0)) && ! undo.empty())
-        {
-            auto last = undo.back();
-            undo.pop_back();
-            if (onMove) onMove (last.first, last.second, last.second);
-            repaint();
-            return true;
-        }
-
-        // Стрелки — сдвиг на ячейку сетки, Shift ×4; Alt+стрелки меняют размер.
-        const bool alt = k.getModifiers().isAltDown();
-        const int step = (k.getModifiers().isShiftDown() ? 4 : 1) * Grid::cell;
-        juce::Point<int> d { 0, 0 };
-        if (k == juce::KeyPress::leftKey)  d.x = -step;
-        else if (k == juce::KeyPress::rightKey) d.x = step;
-        else if (k == juce::KeyPress::upKey)    d.y = -step;
-        else if (k == juce::KeyPress::downKey)  d.y = step;
-        else return false;
-
-        if (! getItems) return true;
-        auto items = getItems();
-        if (activeIdx < 0 || activeIdx >= (int) items.size()) return true;
-        const auto& it = items[(size_t) activeIdx];
-        auto r = it.r();
-        if (alt) r = r.withSize (juce::jmax (Grid::cell, r.getWidth() + d.x),
-                                 juce::jmax (Grid::cell, r.getHeight() + d.y));
-        else     r = r.withPosition (r.getPosition() + d);
-        if (onMove) onMove (it.name, Grid::snap (r), it.r());
-        repaint();
-        return true;
-    }
-
-private:
-    const Theme& getTheme() const { return ThemeManager::get().getTheme(); }
-
-    int activeIdx = -1;
-    juce::Rectangle<int> dragStart;
-    juce::Point<int> downAt;
-    bool dragging = false, resizing = false, editing = false;
-    bool altDown = false;
-    juce::Rectangle<int> exportBtn, packBtn, swapBtn, closeBtn;
-    std::vector<std::pair<juce::String, juce::Rectangle<int>>> undo;
-};
-
 // ---------------------------------------------------------------------------
 // ModuleList — образец списка внутри блока: несколько строк-слотов,
 // выделение по теме. Живая модель у каждого блока своя.
@@ -1072,9 +661,17 @@ public:
 
         // Настройки: шестерёнка открывает окно SettingsCard, как About/Help.
         settingsButton = new SettingsButton(); addAndMakeVisible (settingsButton);
-        settingsButton->onClick = [this] { toggleSettings(); };
+        settingsButton->onClick = [this]
+        {
+            // Ctrl+click on the gear writes the HTML mockup straight from the
+            // live layout, so the same designer page exists for every plugin
+            // built on SurgeUI without per-plugin code.
+            if (juce::ModifierKeys::getCurrentModifiers().isCtrlDown())
+            { exportHtmlMockup(); return; }
+            toggleSettings();
+        };
         settingsCard = new SettingsCard(); addChildComponent (settingsCard);
-        settingsCard->onClose = [this] { hideSettings(); };
+        cards.add (*settingsCard);
 
         // Панель со всеми контролами — часть главного окна, а не плашки.
         controlsPanel = new ControlsPage();
@@ -1091,8 +688,34 @@ public:
         // Кнопка ? поднимается выше заголовка: клик по ней не должен
         // одновременно попадать в titleArea и закрывать только что открытую плашку.
         helpButton->setAlwaysOnTop (false);
-        aboutCard = new AboutCard(); addChildComponent (aboutCard);
-        aboutCard->onClose = [this] { hideAbout(); };
+        // Идентичность — единственное, что заполняет демо. Версия и
+        // фреймворк подставляются из сборки, расширения — через API.
+        surge::AboutCard::Info aboutInfo;
+        aboutInfo.name        = "SurgeUI";
+        aboutInfo.tagline     = "A shared UI library for SurgeUI plugins.";
+        aboutInfo.author      = "Eoin Gairleog aka Omega9";
+        aboutInfo.website     = "https://omega9.web.app";
+        aboutInfo.websiteLabel = "omega9.web.app";
+
+        aboutCard = new AboutCard (aboutInfo);
+        aboutCard->addLink ("Website: omega9.web.app", "https://omega9.web.app");
+        aboutCard->addLine ("Vibecoded with GigaChat Reason");
+        addChildComponent (aboutCard);
+        cards.add (*aboutCard);
+
+        // The gear opens its own card: a press on it must not count as
+        // "outside", otherwise the click closed the card and reopened it.
+        cards.addOpener (*settingsButton);
+        if (helpButton != nullptr) cards.addOpener (*helpButton);
+
+        // Единая точка сброса подсветки: шестерёнка светится, пока её плашка
+        // открыта, и гаснет при любом закрытии — включая Esc и клик вне.
+        cards.onVisibilityChanged = [this] (bool anyOpen)
+        {
+            if (settingsButton != nullptr)
+                settingsButton->setCardOpen (anyOpen && settingsCard != nullptr
+                                             && settingsCard->isVisible());
+        };
         tooltip = new juce::TooltipWindow (this, 600);
 
         static const juce::StringArray kLabels { "DEPTH", "RATE", "PHASE", "WIDTH" };
@@ -1104,6 +727,11 @@ public:
             for (int k = 0; k < 4; ++k)
             {
                 auto* knob = g.knobs[k] = new AnimatedKnob();
+                // Один банк кнобов: таймер, раскладка и экспорт читают этот
+                // список, поэтому ручку нельзя завести в одном месте и
+                // забыть в двух других.
+                knobs.adopt (*knob, juce::StringArray { "Depth", "Rate", "Phase", "Width" }[k]
+                                       + "." + juce::String (m));
                 knob->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
                 knob->setName (juce::StringArray { "Depth", "Rate", "Phase", "Width" }[k]);
                 auto* lbl = g.labels[k] = new juce::Label();
@@ -1165,6 +793,25 @@ public:
 
         addAndMakeVisible (eqLabel = new juce::Label ({}, "EQ"));
         eqLabel->setFont (juce::Font (juce::FontOptions (10.0f)));
+
+        // Выбор гармоники фидбэка: радио-шкала с четырьмя состояниями.
+        // Демо крутит состояния по кнопке, поэтому в плагин ничего не течёт.
+        dial = new HarmonicDial();
+        dial->setNumHarmonics (8);
+        dial->setHarmonic (3, juce::dontSendNotification);
+        dial->setFundamental (98.0);          // G2 как у чистой гитары
+        dial->setTooltip ("Click, drag or scroll to pick the harmonic; right-click passes the drag through");
+        addAndMakeVisible (dial);
+        dialButton = new juce::TextButton ("STATE");
+        dialButton->setTooltip ("Cycle Off / Idle / Sing / Frozen");
+        dialButton->onClick = [this]
+        {
+            const int next = (int) dial->getState() + 1;
+            dial->setState ((HarmonicDial::State) (next % 4));
+        };
+        addAndMakeVisible (dialButton);
+        addAndMakeVisible (dialLabel = new juce::Label ({}, "DIAL"));
+        dialLabel->setFont (juce::Font (juce::FontOptions (10.0f)));
         addAndMakeVisible (kbLabel = new juce::Label ({}, "KEYBOARD"));
         kbLabel->setFont (juce::Font (juce::FontOptions (10.0f)));
 
@@ -1300,7 +947,7 @@ public:
         // Compiled defaults first, then layout.json if it is next to the app.
         // The file wins for every item it names; the rest stays default.
         initialLayoutSize = { LayoutDefaults::baseWidth, LayoutDefaults::baseHeight };
-        if (auto f = LayoutStore::findExisting(); f.existsAsFile())
+        if (auto f = LayoutStore::findExisting ("layout.json", "SurgeUIDemo"); f.existsAsFile())
         {
             layout.setFile (f);
             layoutFileLoaded = layout.load();
@@ -1362,6 +1009,11 @@ public:
         settingsCard->onLayoutToggle = [this] { toggleLayoutMode(); };
         settingsCard->onLayoutSwitch = [this] { toggleLayoutMode(); };
         settingsCard->setLayoutAllowed (true);
+
+        // Секретный вход: три ПКМ подряд по шестерёнке. В dev-сборке есть
+        // ещё и галочка в Settings, release обходится только этим жестом.
+        if (settingsButton != nullptr)
+            settingsButton->onSecretLayoutEntry = [this] { toggleLayoutMode(); };
         settingsCard->onShowControls = [this] { showControls(); };
         settingsCard->mirrorLayoutState (false);
 
@@ -1433,7 +1085,7 @@ public:
 
         auto primary = layout.getFile();
         if (primary == juce::File())
-            primary = LayoutStore::findOrCreatePath();
+            primary = LayoutStore::findOrCreatePath ("layout.json", "SurgeUIDemo");
         layout.setFile (primary);
 
         auto alt = primary.getSiblingFile ("layout.alt.json");
@@ -1699,23 +1351,48 @@ public:
 
         int y = Defaults::headerHeight + gap;
 
-        // Сцена — узкая полоса состояния.
-        const int stageH = juce::jlimit (64, 88, getHeight() / 12);
+        // Вертикаль считается ДОЛЯМИ от свободной высоты, а не через
+        // max(...) на каждом блоке. Раньше каждое min/max могло сработать
+        // одновременно, и сумма высот переставала помещаться в окно —
+        // блоки наезжали друг на друга, а Controls распирал EQ.
+        //
+        // Верх: сцена (полоса состояния). Низ: клавиатура + нижняя строка.
+        // Между ними один общий остаток, который делится раз и навсегда.
+        const int stageH  = juce::jlimit (56, 72, getHeight() / 14);
+        const int bottomH = 40;
+        const int kbH     = juce::jlimit (52, 68, getHeight() / 13);
+
+        // Сцена — своя полоса под шапкой, а не часть общего остатка.
         putNode ("stage", { pad, y, innerW, stageH }, {}, 20, 8);
         y += stageH + gap;
 
-        // Нижняя строка и клавиатура фиксированы от низа окна.
-        const int bottomH = 44;
-        const int kbH = juce::jlimit (56, 76, getHeight() / 12);
         const int bottomY = getHeight() - pad - bottomH;
-        const int kbY = bottomY - gap - kbH;
+        const int kbY     = bottomY - gap - kbH;
 
-        // Остаток между сценой и клавиатурой делят блоки, Controls и EQ.
-        const int remain = juce::jmax (120, kbY - gap - y);
+        // Остаток между сценой и клавиатурой. Никаких независимых jmax на
+        // панели и EQ: сначала считаем, сколько есть, потом делим.
+        const int remain = kbY - gap - y;
+        const int gapsForBlocks = gap * 2;          // панели→controls→eq
+        const int usable  = remain - gapsForBlocks;
 
-        const int panelH = juce::jmax (170, (int) (remain * 0.34f));
-        const int eqH    = juce::jmax (80,  (int) (remain * 0.18f));
-        const int ctlH   = juce::jmax (140, remain - panelH - eqH - gap * 2);
+        // Доли от usable, чтобы сумма всегда совпадала с остатком.
+        // При очень низком окне usable уходит в минус — тогда блоки
+        // ужимаются до минимумов и раскладка честно переполняется, но не
+        // даёт отрицательных высот.
+        int panelH  = juce::jmax (120, (int) (usable * 0.46f));
+        int eqH     = juce::jmax (64,  (int) (usable * 0.20f));
+        int ctlH    = juce::jmax (90,  usable - panelH - eqH);
+
+        // Жёсткая страховка: если минимумы вместе больше остатка, ужимаем
+        // все три пропорционально. Без неё на очень низком окне блоки
+        // вылезали за клавиатуру (проверено расчётом: 72 px при 520).
+        if (const int sum = panelH + eqH + ctlH; sum > usable && usable > 0)
+        {
+            const float k = (float) usable / (float) sum;
+            panelH = juce::jmax (60, (int) (panelH * k));
+            eqH    = juce::jmax (40, (int) (eqH * k));
+            ctlH   = juce::jmax (50, usable - panelH - eqH);
+        }
 
         const int colGap = 12;
         const int panelW = (innerW - colGap * 2) / 3;
@@ -2001,10 +1678,11 @@ public:
                 bottomArea = bottomArea.withBottom (newBottom);
         }
 
+        // Controls считается здесь же, после stage/eq/kb/bottom: раньше он
+        // получал размер из модели до пересборки и оставался шириной старого
+        // окна — та самая «безумная» полоса 832 против 1132 у соседей.
         if (const auto* n = model.find ("controls"))
         {
-            // Блок, а не контрол: тянется по осям до края окна, иначе
-            // STYLE-панель оставалась уже остальных блоков.
             controlsArea = scaledBlock (n->rect);
             if (controlsPanel != nullptr)
             {
@@ -2013,6 +1691,17 @@ public:
             }
         }
 
+        // Шкала гармоник занимает левую треть блока EQ: он всё равно
+        // пустует в демо, а диалу нужна читаемая ширина.
+        auto dialRect = eqArea.reduced (10, 8);
+        dialArea = dialArea.isEmpty() ? dialRect.removeFromLeft (juce::roundToInt (dialRect.getWidth() * 0.36f))
+                                      : dialArea;
+        if (dial != nullptr)
+        {
+            dial->setBounds (dialArea.reduced (10, 8).withTrimmedTop (16));
+            dialButton->setBounds (dialArea.getRight() - 96, dialArea.getY() + 6, 84, 18);
+            dialLabel->setBounds (dialArea.getX() + 12, dialArea.getY() + 6, 80, 14);
+        }
         eqLabel->setBounds (eqArea.getX() + 12, eqArea.getY() + 6, 120, 14);
         eq->setBounds (eqArea.reduced (10, 8).withTrimmedTop (16));
         kbLabel->setBounds (kbArea.getX() + 12, kbArea.getY() + 4, 120, 12);
@@ -2353,8 +2042,11 @@ public:
         g.fillAll (theme.bg);
         // Шапка рисуется тем же кодом, что и у любого плагина на SurgeUI:
         // геометрия и пиксели приходят из HIG, а не из этого файла.
-        SurgeHeader::drawChrome (g, { 0, 0, getWidth(), HIG::headerHeight },
-                                 theme, kAppTitle, kAppSubtitle);
+        // В режиме раскладки её не рисуем: полоса редактора стоит в тех же
+        // 26 px сверху, и заголовок выглядывал из-под неё срезанным.
+        if (! layoutMode)
+            SurgeHeader::drawChrome (g, { 0, 0, getWidth(), HIG::headerHeight },
+                                     theme, kAppTitle, kAppSubtitle);
 
         // stage
         auto s = stageArea.toFloat();
@@ -2399,7 +2091,15 @@ public:
         // Порядок важен: buildDefaultModel() чистит модель, поэтому шапка
         // дописывает свои узлы ПОСЛЕ неё. Раньше buildHeader() вызывался
         // первым, model.clear() стирал header.*, и кнопки исчезали.
-        if (! layoutFileLoaded || model.empty())
+        //
+        // Модель строится заново при каждой смене размера окна, если
+        // раскладка не пришла из файла. Раньше она строилась однажды — при
+        // первом, ещё не финальном размере — и блоки навсегда получали
+        // ширину того окна: controls 832 при stage 1132. Отсюда «безумные
+        // размеры» и нахлёсты.
+        if (! layoutFileLoaded)
+            buildDefaultModel();
+        else if (model.empty())
             buildDefaultModel();
         buildHeader();
         placeFromModel();
@@ -2412,9 +2112,10 @@ public:
         // is not delivered when the overlay does not own the focus.
         if (layoutMode && overlay != nullptr) overlay->pollAlt();
 
-        // animate knobs
-        for (auto& g : modules)
-            for (auto* k : g.knobs) k->tick (1.0 / 30.0);
+        // animate knobs: one bank, so the timer cannot forget a knob the way
+        // a per-module loop did when a knob was added in only one place
+        knobs.tick (1.0 / 30.0);
+        if (dial != nullptr) dial->tick (1.0 / 30.0);
 
         // fake automation on Doppler depth to show the automation ring.
         // Важно: обновляем контролы только когда пользователь их не трогает,
@@ -2440,11 +2141,11 @@ public:
 
     void mouseUp (const juce::MouseEvent& e) override
     {
-        if (isAnyCardOpen())
-        {
-            closeAllCards();
+        // The manager knows which presses belong to an opener (the gear, the
+        // "?" button) and which are "outside": a press on a card itself is
+        // that card's business, so it is not swallowed here.
+        if (cards.handlePress (e))
             return;
-        }
 
         if (titleArea.contains (e.getPosition()))
             toggleAbout();
@@ -2452,15 +2153,13 @@ public:
 
     bool isAnyCardOpen() const
     {
-        return aboutCard->isVisible() || settingsCard->isVisible()
-            || (helpCard != nullptr && helpCard->isVisible());
+        return cards.isAnyOpen();
     }
 
     void closeAllCards()
     {
-        hideAbout();
-        hideHelp();
-        hideSettings();
+        cards.closeAll();
+        if (settingsButton != nullptr) settingsButton->setCardOpen (false);
     }
 
     void toggleSettings()
@@ -2476,13 +2175,14 @@ public:
         // 24, подсказки 32 и 22, кнопка Controls 26, плюс отступы и поля
         // плашки. Жёсткие 200 px обрезали кнопку «Show all controls»,
         // и плашку Controls нельзя было открыть вовсе.
-        settingsCard->showIn (*this, -1, 372);
+        cards.show (*settingsCard, *this, -1, 372);
         settingsButton->setCardOpen (true);
     }
 
     void hideSettings()
     {
-        settingsCard->setVisible (false);
+        // Через менеджер: он же снимет подсветку шестерёнки.
+        if (settingsCard != nullptr) cards.hide (*settingsCard);
         settingsButton->setCardOpen (false);
     }
 
@@ -2495,13 +2195,33 @@ public:
     void buildHeader()
     {
         const auto win = headerBaseRect();
-        const int size = Defaults::buttonSize;
-        const int gap  = Defaults::buttonGap;
-        const int inset = Defaults::buttonInsetY;
+        const int size = HIG::buttonSize;
+        const int gap  = HIG::buttonGap;
+        const int inset = HIG::buttonInsetY;
+
+        // Два ряда. Второй ряд включается только если ряд действий не
+        // помещается между заголовком/пресетами и правым полем. Кнопки не
+        // прячутся и не уменьшаются дальше — перенос читается как строка
+        // второго регистра, а не как исчезновение элемента.
+        const int titleRight = HIG::titleX + HIG::titleWidth;
+        int rowY[2] = { inset, inset + size + HIG::actionRowGap };
 
         auto place = [&] (const juce::String& name, juce::Component*, int w)
             {
-                auto r = juce::Rectangle<int> (headerCursorX - w, inset, w, size);
+                // Если это место уходит левее заголовка — переносим на ряд 2.
+                int row = 0;
+                if (headerCursorX - w < titleRight + gap)
+                {
+                    row = 1;
+                    if (! row2Started)
+                    {
+                        headerCursorX = win.getWidth() - HIG::headerPadding;
+                        headerCursorX = (headerCursorX / Grid::cell) * Grid::cell;
+                        row2Started = true;
+                    }
+                }
+
+                auto r = juce::Rectangle<int> (headerCursorX - w, rowY[row], w, size);
                 putNode (name, r, {}, 0, 0, false);
                 headerCursorX = r.getX() - gap;
             };
@@ -2512,17 +2232,18 @@ public:
         if (! model.has ("title"))
             putNode ("title", Defaults::titleArea(), {}, 4, 4, false);
 
-        headerCursorX = win.getWidth() - Defaults::headerPadding;
+        headerCursorX = win.getWidth() - HIG::headerPadding;
         headerCursorX = (headerCursorX / Grid::cell) * Grid::cell;
+        row2Started = false;
 
         place ("header.settings", settingsButton, size);
         place ("header.help",     helpButton,     size);
         place ("header.dice",     randomButton,   size);
 
-        headerCursorX -= Defaults::groupGap - gap;
+        headerCursorX -= HIG::groupGap - gap;
         place ("header.undo", undoButton, size);
         place ("header.redo", redoButton, size);
-        headerCursorX -= Defaults::groupGap - gap;
+        headerCursorX -= HIG::groupGap - gap;
 
         // AB — три квадрата подряд: A, стрелка, B. Ширина считается из тех
         // же size/gap, что и у одиночных кнопок, поэтому ряд ровный.
@@ -2530,13 +2251,14 @@ public:
         {
             auto r = juce::Rectangle<int> (headerCursorX - abW, inset, abW, size);
             putNode ("header.ab", r, {}, 0, 0, false);
-            headerCursorX = r.getX() - Defaults::groupGap;
+            headerCursorX = r.getX() - HIG::groupGap;
         }
 
         place ("header.reset", resetButton, size);
     }
 
     int headerCursorX = 0;
+    bool row2Started = false;
 
     /** Базовый прямоугольник шапки в координатах модели (без масштаба). */
     juce::Rectangle<int> headerBaseRect() const
@@ -2567,7 +2289,7 @@ public:
         }
         if (k.getTextCharacter() == '?') { toggleHelp(); return true; }
         if (k == juce::KeyPress::escapeKey && layoutMode) { toggleLayoutMode(); return true; }
-        if (k == juce::KeyPress::escapeKey && isAnyCardOpen()) { closeAllCards(); return true; }
+        if (k == juce::KeyPress::escapeKey && cards.handleKey (k)) return true;
         return false;
     }
 
@@ -2648,6 +2370,121 @@ public:
         repaint();
     }
 
+    void exportHtmlMockup()
+    {
+        // Same page for every plugin on SurgeUI: elements are the model's
+        // nodes, the title is a label carrying the real HIG font size, and
+        // the header is a block so its height can be adjusted on the page.
+        std::vector<LayoutHtmlItem> items;
+
+        auto add = [&items] (const juce::String& name, const juce::String& kind,
+                             const juce::String& text, juce::Rectangle<int> r,
+                             float font = 0.0f)
+        {
+            LayoutHtmlItem it;
+            it.name = name;
+            it.kind = kind;
+            it.caption = text;
+            it.text = text;
+            it.fontSize = font;
+            it.fallback = r;
+            items.push_back (it);
+        };
+
+        add ("header", "block", "header", { 0, 0, getWidth(), Defaults::headerHeight });
+
+        const auto ta = Defaults::titleArea();
+        add ("title", "label", kAppTitle, ta,
+             (float) Defaults::titleFontFor (ta.getHeight()).getHeight());
+
+        for (auto& n : model.all())
+        {
+            if (n.name == "title") continue;
+            auto r = n.rect;
+            if (auto* c = headerItemFor (n.name))
+                r = c->getBounds();
+            else if (n.name == "stage") r = stageArea;
+            else if (n.name == "eq")    r = eqArea;
+            else if (n.name == "kb")    r = kbArea;
+            else if (n.name == "bottom") r = bottomArea;
+
+            const auto kind = n.name.startsWith ("header.") ? juce::String ("block")
+                            : juce::String ("block");
+            const auto caption = n.name.startsWith ("header.")
+                ? n.name.fromFirstOccurrenceOf (".", false, false) : n.name;
+            add (n.name, kind, caption, r);
+        }
+
+        // Плашки — тоже элементы: рамка и её контролы. addCard читает
+        // детей карточки в момент экспорта, поэтому карточка, которая ещё
+        // не показывалась, всё равно даёт настоящие координаты своих полей.
+        auto addCardItems = [&] (const juce::String& name, const juce::String& caption,
+                                 const juce::Component& card)
+        {
+            items.push_back (cardItem (name, caption, card));
+            appendCardChildren (name, card, items);
+        };
+        if (settingsCard != nullptr) addCardItems ("card.Settings", "Settings", *settingsCard);
+        if (aboutCard != nullptr)    addCardItems ("card.About", "About", *aboutCard);
+        if (helpCard != nullptr)     addCardItems ("card.Help", "Help", *helpCard);
+
+        // The same page goes together with layout.json, so pressing Apply on
+        // the page and reopening the program draws exactly what is exported.
+        // Both halves come from one call: the page cannot describe a layout
+        // the editor does not have.
+        const auto file = LayoutHtml::findOrCreatePath ("surgeui-layout.html", "SurgeUIDemo");
+        LayoutHtml::writeDesign (file.getFullPathName(), items,
+                                 { getWidth(), getHeight() },
+                                 ThemeManager::get().getTheme(), kAppTitle, layout);
+        juce::Logger::writeToLog ("layout page: " + file.getFullPathName());
+        repaint();
+    }
+
+    /** Одна плашка как элементы страницы: рамка плюс её контролы, взятые
+        через LayoutDesigner, чтобы координаты детей считались ровно так же,
+        как для любых других элементов (локальные + позиция карточки). */
+    LayoutHtmlItem cardItem (const juce::String& name, const juce::String& caption,
+                             const juce::Component& card)
+    {
+        LayoutHtmlItem it;
+        it.name = name;
+        it.kind = "card";
+        it.caption = caption;
+        it.text = caption;
+        it.fallback = card.getBounds();
+        return it;
+    }
+
+    /** Дети плашки, разложенные по экранным координатам. */
+    static void appendCardChildren (const juce::String& prefix,
+                                    const juce::Component& card,
+                                    std::vector<LayoutHtmlItem>& out)
+    {
+        const auto origin = card.getBounds();
+        for (auto* c : card.getChildren())
+        {
+            if (c == nullptr || ! c->isVisible()) continue;
+            const auto r = c->getBounds();
+            if (r.getWidth() <= 0 || r.getHeight() <= 0) continue;
+
+            LayoutHtmlItem it;
+            const auto leaf = c->getName().isNotEmpty() ? c->getName() : juce::String ("child");
+            it.name = prefix + "." + leaf.fromLastOccurrenceOf (".", false, false);
+            it.kind = "block";
+            it.caption = it.name.fromLastOccurrenceOf (".", false, false);
+            it.text = it.caption;
+            it.fallback = r.translated (origin.getX(), origin.getY());
+            out.push_back (it);
+        }
+    }
+
+    juce::Component* headerItemFor (const juce::String& name) const
+    {
+        for (auto* c : headerComponents())
+            if (c != nullptr && headerNameFor (c) == name) return c;
+        return nullptr;
+    }
+
     void exportLayout()
     {
         for (auto* c : headerComponents())
@@ -2657,7 +2494,7 @@ public:
         // Write back where the file was loaded from, or beside the program.
         auto path = layout.getFile();
         if (path == juce::File() || ! path.getParentDirectory().isDirectory())
-            path = LayoutStore::findOrCreatePath();
+            path = LayoutStore::findOrCreatePath ("layout.json", "SurgeUIDemo");
         layout.setFile (path);
         const bool ok = layout.save();
         juce::Logger::writeToLog (ok ? ("layout.json saved: " + path.getFullPathName())
@@ -2749,10 +2586,10 @@ public:
         if (helpCard == nullptr)
         {
             helpCard = new HelpCard();
-            helpCard->onClose = [this] { hideHelp(); };
+            cards.add (*helpCard);
             addChildComponent (helpCard);
         }
-        helpCard->showIn (*this, -1, 240);
+        cards.show (*helpCard, *this, -1, 240);
     }
 
     void toggleAbout()
@@ -2763,11 +2600,11 @@ public:
     void showAbout()
     {
         if (helpCard != nullptr && helpCard->isVisible()) hideHelp();
-        aboutCard->showIn (*this, -1, 210);
+        cards.show (*aboutCard, *this, -1, aboutCard->preferredHeight());
     }
 
-    void hideAbout() { aboutCard->setVisible (false); }
-    void hideHelp()  { if (helpCard) helpCard->setVisible (false); }
+    void hideAbout() { if (aboutCard) cards.hide (*aboutCard); }
+    void hideHelp()  { if (helpCard) cards.hide (*helpCard); }
 
 private:
     DemoProcessor& proc;
@@ -2784,6 +2621,13 @@ private:
     SettingsButton* settingsButton = nullptr;
     juce::TooltipWindow* tooltip = nullptr;
     HelpCard* helpCard = nullptr;
+    /** One manager for every card: one open at a time, click outside and Esc
+        close, and the gear does not close and reopen its own card. */
+    CardManager cards;
+    /** Every animated knob on screen: the 30 Hz timer, the layout pass and the
+        design export all read this one list. Adopted knobs stay owned by the
+        modules, the bank only ticks and lists them. */
+    surge::KnobBank knobs;
     ControlsPage* controlsPanel = nullptr;
     juce::Rectangle<int> controlsArea;
 
@@ -2819,7 +2663,10 @@ private:
     ABCompare* abButton = nullptr;
 
     std::array<Module, 3> modules {};
-    juce::Rectangle<int> stageArea, bottomArea, eqArea, kbArea;
+    HarmonicDial* dial = nullptr;
+    juce::TextButton* dialButton = nullptr;
+    juce::Label* dialLabel = nullptr;
+    juce::Rectangle<int> stageArea, bottomArea, eqArea, kbArea, dialArea;
     std::array<juce::Rectangle<int>, 3> panelAreas;
 
     std::array<juce::Slider*, 3> sliders {};

@@ -13,6 +13,7 @@ class DiceButton : public juce::Button,
 {
 public:
     DiceButton();
+    ~DiceButton() override;
 
     /** Sub-caption under the control, so the gesture is readable twice. */
     static constexpr const char* tooltip = "DICE: left click randomises, right click undoes the last roll";

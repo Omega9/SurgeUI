@@ -23,6 +23,10 @@ struct Theme
     juce::Colour btn, btnHi, glass;
     juce::Colour trem, pan, dop, warn, ok, info, active;
     juce::Colour ledOff, ledOn;
+    /** Состояния «живого» индикатора: glow — сигнал идёт, hot — раскалён
+        (заморозка). Необязательные: отсутствие в theme.json оставляет
+        умолчания defaultTheme(), которые выведены из ledOn и active. */
+    juce::Colour glow, hot;
     juce::Colour keyWhite, keyBlack;
     juce::Colour selection, scrollThumb, menuHighlight;
 
@@ -42,6 +46,10 @@ struct Theme
 
     /** Каталог, откуда загружена тема. Пустой — тема встроенная. */
     juce::File sourceDir;
+
+    /** Имя шаблона, от которого тема наследует недостающие ключи
+        (из "extends" в theme.json). "default" — обычная тема. */
+    juce::String parentName = "default";
     /** Привязка картинок к элементам из theme.json: "images": {"knob": "icons/knob.png"}.
         Пути относительны каталога темы. */
     std::map<juce::String, juce::String> imagePaths;

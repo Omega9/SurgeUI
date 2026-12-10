@@ -22,15 +22,20 @@ add_library(SurgeUI STATIC
   src/ValueFormat.cpp
   src/Theme.cpp
   src/ParameterBinder.cpp
+  src/ParameterLink.cpp
   src/Layout.cpp
   src/StateStore.cpp
   src/AnimatedKnob.cpp
+  src/KnobBank.cpp
   src/SurgeLookAndFeel.cpp
   src/PianoKeyboard.cpp
   src/EqCurve.cpp
+  src/HarmonicDial.cpp
   src/ModulePanel.cpp
   src/Defaults.cpp
   src/CardOverlay.cpp
+  src/AboutCard.cpp
+  src/CardManager.cpp
   src/DiceButton.cpp
   src/ABCompare.cpp
   src/SettingsButton.cpp
@@ -39,7 +44,12 @@ add_library(SurgeUI STATIC
   src/LayoutModel.cpp
   src/SurgeTabbedComponent.cpp
   src/SurgeHeader.cpp
-  src/Icons.cpp)
+  src/Icons.cpp
+  src/Presets.cpp
+  src/PresetBar.cpp
+  src/PresetCard.cpp
+  src/LayoutHtml.cpp
+  src/LFOView.cpp)
 
 target_include_directories(SurgeUI PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(SurgeUI PUBLIC

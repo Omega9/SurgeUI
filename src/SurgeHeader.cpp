@@ -41,7 +41,11 @@ SurgeHeader::SurgeHeader()
 {
     theme = ThemeManager::get().getTheme();
     ThemeManager::get().add (this);
-    setInterceptsMouseClicks (false, false);
+
+    // The strip must receive clicks for the title itself (it opens About in
+    // every plugin), and its registered buttons must receive them too. With
+    // (false, ...) the header's own mouseUp never ran, so the title was dead.
+    setInterceptsMouseClicks (true, true);
 }
 
 SurgeHeader::~SurgeHeader() { ThemeManager::get().remove (this); }
@@ -58,7 +62,15 @@ void SurgeHeader::addAction (HIG::Action action, juce::Component& button, int sl
 {
     entries.push_back ({ action, &button, slotIndex });
     nextSlot = juce::jmax (nextSlot, slotIndex + 1);
-    addAndMakeVisible (button);
+
+    // A button may already belong to a parent when it is registered (the
+    // plugin adds it to itself first); reparent it into the strip so it is
+    // painted and hit-tested in the same place it is drawn.
+    if (button.getParentComponent() != this)
+        addAndMakeVisible (button);
+    else
+        button.toFront (false);
+
     resized();
 }
 

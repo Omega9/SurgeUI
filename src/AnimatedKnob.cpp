@@ -24,9 +24,33 @@ void AnimatedKnob::mouseUp (const juce::MouseEvent& e)
     juce::Slider::mouseUp (e);
 }
 
+void AnimatedKnob::setShownImmediately (double value)
+{
+    shown = target = value;
+    repaint();
+}
+
 void AnimatedKnob::tick (double dt)
 {
     target = getValue();
+
+    // While the user drags, the slider value is the truth: show it at once
+    // and keep `shown` in step with it. Easing here fought the drag and left
+    // the pointer stuck wherever an external set had parked it.
+    // `touched` is set in mouseDown and cleared in mouseUp, so it stays true
+    // for the whole drag. isMouseButtonDown() goes false as soon as the
+    // pointer leaves the knob, which let a 30 Hz owner fight the drag and
+    // leave the pointer stuck at the top of its range.
+    if (touched || isMouseOverOrDragging())
+    {
+        if (! juce::approximatelyEqual (shown, target))
+        {
+            shown = target;
+            repaint();
+        }
+        return;
+    }
+
     const double k = juce::jlimit (0.0, 1.0, dt * 14.0);
     const double next = shown + (target - shown) * k;
     if (std::abs (next - shown) > 1.0e-5)
