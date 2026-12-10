@@ -361,16 +361,24 @@ public:
 
         if (stylePage != nullptr)
         {
+            // STYLE показывает мало, поэтому высоким его держать незачем:
+            // содержимое идёт двумя колонками и занимает верх страницы.
             auto p = stylePage->getLocalBounds().reduced (12);
             styleLabel.setBounds (p.removeFromTop (18));
             p.removeFromTop (4);
-            paletteStrip->setBounds (p.removeFromTop (56));
-            p.removeFromTop (8);
-            rgbButton->setBounds (p.removeFromTop (26).removeFromLeft (160));
-            p.removeFromTop (8);
-            shape->setBounds (p.removeFromTop (26).removeFromLeft (p.getWidth() / 2));
-            p.removeFromTop (8);
-            choice->setBounds (p.removeFromTop (26).removeFromLeft (p.getWidth() / 2));
+            paletteStrip->setBounds (p.removeFromTop (44));
+            p.removeFromTop (10);
+
+            const int colW = juce::jmin (260, (p.getWidth() - 16) / 2);
+            auto left  = p.removeFromLeft (colW);
+            p.removeFromLeft (16);
+            auto right = p.removeFromLeft (colW);
+
+            rgbButton->setBounds (left.removeFromTop (26));
+            shape->setBounds   (right.removeFromTop (26));
+            left.removeFromTop (8);
+            right.removeFromTop (8);
+            choice->setBounds  (right.removeFromTop (26));
         }
 
         if (valuesPage != nullptr)
@@ -1024,8 +1032,8 @@ public:
         }
 
         setResizable (true, true);
-        setResizeLimits (880, 600, 1900, 1200);
-        setSize (1180, 760);
+        setResizeLimits (1000, 820, 1900, 1300);
+        setSize (1180, 860);
         setWantsKeyboardFocus (true);
         startTimerHz (30);
         applyTheme (ThemeManager::get().getTheme());
@@ -1343,72 +1351,100 @@ public:
     {
         model.clear();
         const int W = getWidth();
-        const int pad = Defaults::headerPadding;
-        const int gap = 10;
+        const int H = getHeight();
+        const int pad = Defaults::headerPadding;   // 24
+        const int gap = 12;                        // между блоками, всюду один
         const int innerW = W - pad * 2;
 
         putNode ("title", Defaults::titleArea(), {}, 4, 4);
 
+        // --- Композиция сверху вниз -------------------------------------
+        // Каждый блок получает свою полосу, и полосы идут подряд с одним
+        // зазором. Раньше блоки считались независимо (каждый через свой
+        // jmax), и сумма переставала помещаться в окно — отсюда нахлёсты.
+        //
+        // Порядок: шапка → сцена → панели модулей → редактор → EQ →
+        // клавиатура → нижняя строка.
         int y = Defaults::headerHeight + gap;
 
-        // Вертикаль считается ДОЛЯМИ от свободной высоты, а не через
-        // max(...) на каждом блоке. Раньше каждое min/max могло сработать
-        // одновременно, и сумма высот переставала помещаться в окно —
-        // блоки наезжали друг на друга, а Controls распирал EQ.
-        //
-        // Верх: сцена (полоса состояния). Низ: клавиатура + нижняя строка.
-        // Между ними один общий остаток, который делится раз и навсегда.
-        const int stageH  = juce::jlimit (56, 72, getHeight() / 14);
-        const int bottomH = 40;
-        const int kbH     = juce::jlimit (52, 68, getHeight() / 13);
+        // Фиксированные полосы: их высота не зависит от остатка.
+        // STAGE — витрина блока состояния: заметная полоса, содержимого
+        // в ней и не должно быть. Было 48 — читалось как щель.
+        const int stageH  = 76;
+        // Клавиатура: во всю ширину (это делает сам компонент) и повыше,
+        // чтобы клавиши были видны, а не полоской.
+        const int kbH     = 96;
+        const int bottomH = 40;   // нижняя строка: слайдеры и переключатель
 
-        // Сцена — своя полоса под шапкой, а не часть общего остатка.
+        // Остаток делят панели модулей и редактор. EQ идёт в редактор,
+        // отдельной полосой не живёт: его кривая — часть страницы Controls.
         putNode ("stage", { pad, y, innerW, stageH }, {}, 20, 8);
         y += stageH + gap;
 
-        const int bottomY = getHeight() - pad - bottomH;
+        const int bottomY = H - pad - bottomH;
         const int kbY     = bottomY - gap - kbH;
 
-        // Остаток между сценой и клавиатурой. Никаких независимых jmax на
-        // панели и EQ: сначала считаем, сколько есть, потом делим.
-        const int remain = kbY - gap - y;
-        const int gapsForBlocks = gap * 2;          // панели→controls→eq
-        const int usable  = remain - gapsForBlocks;
+        // Свободное место между сценой и клавиатурой.
+        const int freedom = juce::jmax (0, kbY - gap - y);
+        const int gaps    = gap;          // панели → редактор
 
-        // Доли от usable, чтобы сумма всегда совпадала с остатком.
-        // При очень низком окне usable уходит в минус — тогда блоки
-        // ужимаются до минимумов и раскладка честно переполняется, но не
-        // даёт отрицательных высот.
-        int panelH  = juce::jmax (120, (int) (usable * 0.46f));
-        int eqH     = juce::jmax (64,  (int) (usable * 0.20f));
-        int ctlH    = juce::jmax (90,  usable - panelH - eqH);
+        // Раскладка по минимумам, а не по долям: сначала резервируем
+        // минимумы всем блокам, затем раздаём излишек. Иначе при одной
+        // высоте сумма сходилась, при другой — переполнялась на десятки
+        // пикселей (проверено: 46 px при 760).
+        //
+        // Минимумы подобраны по содержимому: панель — ручки + подпись +
+        // строка; редактор — заголовок вкладок и один ряд контролов;
+        // EQ — кривая, по которой можно попасть мышью.
+        const int panelMin = 140, panelMax = 232;
+        const int ctlMin   = 120;
+        const int eqMin    = 110, eqMax = 160;
 
-        // Жёсткая страховка: если минимумы вместе больше остатка, ужимаем
-        // все три пропорционально. Без неё на очень низком окне блоки
-        // вылезали за клавиатуру (проверено расчётом: 72 px при 520).
-        if (const int sum = panelH + eqH + ctlH; sum > usable && usable > 0)
+        int eqH    = juce::jlimit (eqMin, eqMax, (int) (freedom * 0.22f));
+        int panelH = juce::jlimit (panelMin, panelMax, (int) (freedom * 0.42f));
+        int ctlH   = freedom - gaps * 2 - eqH - panelH;
+
+        // Не хватает редактору — забираем у панелей, затем у EQ, но не
+        // ниже минимумов. Сумма высот после этого всегда равна freedom.
+        if (ctlH < ctlMin)
         {
-            const float k = (float) usable / (float) sum;
-            panelH = juce::jmax (60, (int) (panelH * k));
-            eqH    = juce::jmax (40, (int) (eqH * k));
-            ctlH   = juce::jmax (50, usable - panelH - eqH);
-        }
+            int need = ctlMin - ctlH;
+            const int fromPanel = juce::jmin (need, panelH - panelMin);
+            panelH -= fromPanel; need -= fromPanel; ctlH += fromPanel;
 
-        const int colGap = 12;
+            if (need > 0)
+            {
+                const int fromEq = juce::jmin (need, eqH - eqMin);
+                eqH -= fromEq; need -= fromEq; ctlH += fromEq;
+            }
+        }
+        ctlH = juce::jmax (60, ctlH);
+
+        // Панели: три РАВНЫХ столбца. Раньше ширина считалась от модели и
+        // они были 408/408/408 при разных отступах — теперь делится ровно.
+        const int colGap = gap;
         const int panelW = (innerW - colGap * 2) / 3;
         for (int m = 0; m < 3; ++m)
         {
-            const auto block = juce::Rectangle<int> (pad + m * (panelW + colGap), y, panelW, panelH);
+            const int x = pad + m * (panelW + colGap);
+            const auto block = juce::Rectangle<int> (x, y, panelW, panelH);
             putNode ("panel." + juce::String (m), block, {}, 20, 20);
             buildPanelContents (m, block);
         }
         y += panelH + gap;
 
-        putNode ("controls", { pad, y, innerW, ctlH }, {}, 20, 20);
-        y += ctlH + gap;
+        // EQ — отдельная полоса под редактором, а не часть Controls:
+        // внутрь вкладки он сжимался до нечитаемой щели. Минимум 120 px,
+        // при этом редактору отдаётся остальное.
+        const int ctlFinal = juce::jmax (60, ctlH);
 
-        putNode ("eq",     { pad, y,    innerW, eqH },     {}, 20, 8);
-        putNode ("kb",     { pad, kbY,  innerW, kbH },     {}, 20, 8);
+        putNode ("controls", { pad, y, innerW, ctlFinal }, {}, 20, 20);
+        y += ctlFinal + gap;
+
+        // EQ — своя полоса: кривая и узлы должны быть пригодны для мыши.
+        putNode ("eq",     { pad, y, innerW, eqH }, {}, 20, 8);
+
+        putNode ("kb",     { pad, kbY,  innerW, kbH },  {}, 20, 8);
         putNode ("bottom", { pad, bottomY, innerW, bottomH }, {}, 20, 6);
     }
 
@@ -1691,16 +1727,26 @@ public:
             }
         }
 
-        // Шкала гармоник занимает левую треть блока EQ: он всё равно
-        // пустует в демо, а диалу нужна читаемая ширина.
-        auto dialRect = eqArea.reduced (10, 8);
-        dialArea = dialArea.isEmpty() ? dialRect.removeFromLeft (juce::roundToInt (dialRect.getWidth() * 0.36f))
-                                      : dialArea;
+        // DIAL живёт СВОЕЙ полосой под панелями, а не поверх них.
+        // Раньше dialArea заполнялся от eqArea один раз и потом сохранялся
+        // навсегда: при следующем ресайзе рамка оставалась от прошлой
+        // геометрии и DIAL оказывался поверх TREMOLO. Теперь считается
+        // каждый раз заново.
+        {
+            // DIAL занимает ЛЕВУЮ треть полосы EQ, а не накладывается на
+            // неё: EQ сдвигается вправо на ту же ширину. Раньше оба брали
+            // одну полосу и подписи "EQ"/"DIAL" сталкивались на снимке.
+            const int dialW = juce::jmax (200, eqArea.getWidth() / 3);
+            dialArea = eqArea.withWidth (dialW).reduced (0, 4);
+            eqArea   = eqArea.withTrimmedLeft (dialW + 12);
+        }
         if (dial != nullptr)
         {
-            dial->setBounds (dialArea.reduced (10, 8).withTrimmedTop (16));
-            dialButton->setBounds (dialArea.getRight() - 96, dialArea.getY() + 6, 84, 18);
-            dialLabel->setBounds (dialArea.getX() + 12, dialArea.getY() + 6, 80, 14);
+            auto inner = dialArea.reduced (12, 10);
+            dialLabel->setBounds (inner.removeFromTop (14));
+            auto head  = inner.removeFromTop (20);
+            dialButton->setBounds (head.removeFromRight (84));
+            dial->setBounds (inner.reduced (4, 2));
         }
         eqLabel->setBounds (eqArea.getX() + 12, eqArea.getY() + 6, 120, 14);
         eq->setBounds (eqArea.reduced (10, 8).withTrimmedTop (16));

@@ -165,7 +165,7 @@ void EqCurve::paint (juce::Graphics& g)
         g.fillEllipse (node.x - 2.5f, node.y - 2.5f, 5, 5);
         g.setColour (theme.textDim);
         g.setFont (theme.font ("body", 9.0f));
-        g.drawText (b.freq >= 1000 ? juce::String (b.freq / 1000.0f, 1) + "k"
+        g.drawText (b.freq >= 1000 ? juce::String (b.freq / 1000.0f, 0) + "k"
                                    : juce::String (juce::roundToInt (b.freq)),
                     (int) node.x - 18, (int) node.y - 22, 36, 11, juce::Justification::centred);
     }

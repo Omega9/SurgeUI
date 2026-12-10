@@ -14,3 +14,6 @@ CMakeUserPresets.json
 
 # Local layout overrides written by the demo at runtime
 layout.alt.json
+
+# Idea cards: personal notes, one markdown file per idea
+ideas/

@@ -43,14 +43,19 @@ int PianoKeyboard::whiteKeyIndex (int note) const
 
 float PianoKeyboard::keyWidth() const
 {
-    // пианино: белая клавиша примерно 22% высоты, не шире 26 px и не уже 14
-    return juce::jlimit (14.0f, 26.0f, getHeight() * 0.22f);
+    // Клавиатура тянется во всю ширину окна, а не собирается в центре
+    // узкой полосой: ширина белой клавиши считается от доступной ширины,
+    // высота остаётся как есть. Пределы — чтобы клавиша не стала ни
+    // щепкой, ни доской.
+    const float byWidth = getWidth() / juce::jmax (1.0f, (float) whiteKeyCount());
+    return juce::jlimit (8.0f, 40.0f, byWidth);
 }
 
 float PianoKeyboard::keyZoneX() const
 {
-    const float total = keyWidth() * whiteKeyCount();
-    return (getWidth() - total) * 0.5f;
+    // Никакого центрирования: ряд стартует от левого края и занимает всю
+    // ширину. Остаток < 1 клавиши уходит вправо как край полосы.
+    return 0.0f;
 }
 
 juce::Rectangle<float> PianoKeyboard::whiteKeyArea (int note) const
