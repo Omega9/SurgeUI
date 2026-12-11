@@ -247,6 +247,10 @@ bool AboutCard::handleClick (const juce::Point<int>& p)
 
 void AboutCard::paintContent (juce::Graphics& g)
 {
+    // Чужое состояние графики не должно достаться знаку: если предыдущая
+    // отрисовка оставила setOpacity, логотип выходил бледным.
+    juce::Graphics::ScopedSaveState save (g);
+
     // Знак тот же, что в шапке: либо её собственный блок, либо знак темы.
     if (info.brand)
     {

@@ -8,10 +8,10 @@ namespace surge
 {
 /** Theme tokens, runtime-swappable. No compile-time constants.
 
-    Тема — это набор цветов плюс путь к каталогу, откуда она загружена.
-    Каталог темы содержит theme.json (цвета) и при необходимости
-    графику: svg/png/webp, имена которых привязаны к элементам.
-    Недостающие значения берутся из темы default. */
+    A theme is a set of colours plus the path of the directory it was loaded
+    from. A theme directory holds theme.json (colours) and, optionally,
+    artwork: svg/png/webp whose names are tied to elements. Missing values
+    are taken from the default theme. */
 struct Theme
 {
     juce::String name = "default";
@@ -23,78 +23,78 @@ struct Theme
     juce::Colour btn, btnHi, glass;
     juce::Colour trem, pan, dop, warn, ok, info, active;
     juce::Colour ledOff, ledOn;
-    /** Состояния «живого» индикатора: glow — сигнал идёт, hot — раскалён
-        (заморозка). Необязательные: отсутствие в theme.json оставляет
-        умолчания defaultTheme(), которые выведены из ledOn и active. */
+    /** States of a "live" indicator: glow — signal present, hot — heated
+        (frozen). Optional: when theme.json omits them, the defaults from
+        defaultTheme() are used, derived from ledOn and active. */
     juce::Colour glow, hot;
     juce::Colour keyWhite, keyBlack;
     juce::Colour selection, scrollThumb, menuHighlight;
 
-    // --- Шрифты ----------------------------------------------------------
-    // Имя семейства плюс множитель кегля. Отдельные токены, а не один
-    // "font", потому что заголовок почти всегда serif, а подписи — гротеск,
-    // и тема должна мочь сменить их независимо.
+    // --- Fonts ------------------------------------------------------------
+    // A family name plus a size multiplier. Separate tokens rather than one
+    // "font", because the title is almost always a serif and captions are a
+    // grotesque, and a theme must be able to change them independently.
     juce::String fontTitle = "DejaVu Serif";
     juce::String fontBody  = "DejaVu Sans";
     float fontScaleTitle = 1.0f;
     float fontScaleBody  = 1.0f;
 
-    /** Плотность зерна на панелях, 0..1. Ноль — гладкая панель (default),
-        Aged задаёт ненулевое значение, и тема отличается не только цветом. */
+    /** Grain density on panels, 0..1. Zero is a smooth panel (default);
+        Aged sets a non-zero value, so the theme differs by more than colour. */
     float grain = 0.0f;
 
-    /** Наносит зерно на область панели, если тема его задаёт. */
+    /** Paints grain over a panel area when the theme defines it. */
     void drawGrain (juce::Graphics&, juce::Rectangle<float> area, float radius) const;
 
-    /** Шрифт по роли: title / body. Кегль умножается на множитель темы.
-        Неизвестная роль возвращает body. */
+    /** Font by role: title / body. The size is multiplied by the theme's
+        factor. An unknown role returns body. */
     juce::Font font (const juce::String& role, float height,
                      bool bold = false) const;
 
-    /** Каталог, откуда загружена тема. Пустой — тема встроенная. */
+    /** Directory the theme was loaded from. Empty for a built-in theme. */
     juce::File sourceDir;
 
-    /** Имя шаблона, от которого тема наследует недостающие ключи
-        (из "extends" в theme.json). "default" — обычная тема. */
+    /** Name of the template this theme inherits missing keys from (the
+        "extends" entry in theme.json). "default" for an ordinary theme. */
     juce::String parentName = "default";
-    /** Привязка картинок к элементам из theme.json: "images": {"knob": "icons/knob.png"}.
-        Пути относительны каталога темы. */
+    /** Image bindings from theme.json: "images": {"knob": "icons/knob.png"}.
+        Paths are relative to the theme directory. */
     std::map<juce::String, juce::String> imagePaths;
-    /** Пути картинок из темы-родителя (default), когда в своей нет. */
+    /** Image paths of the parent theme (default), used when ours has none. */
     std::map<juce::String, juce::String> fallbackImagePaths;
-    /** Каталог темы-родителя, с которым ищутся недостающие картинки. */
+    /** Parent theme directory used to look up missing images. */
     juce::File fallbackDir;
-    /** Изображение для элемента: сначала своё из "images", затем
-        <sourceDir>/icons/<element>.(svg|png|webp), затем то же в default.
-        Пусто — рисуется процедурно. */
+    /** Image for an element: first our own from "images", then
+        <sourceDir>/icons/<element>.(svg|png|webp), then the same in default.
+        Empty means it is drawn procedurally. */
     juce::File imageFor (const juce::String& element) const;
-    /** Сама картинка, если есть. */
+    /** The image itself, when there is one. */
     bool hasImage (const juce::String& element) const;
 
     juce::Colour accentFor (int moduleIndex) const;
 
-    /** Встроенная тема по умолчанию: A Clinical. */
+    /** The built-in default theme: A Clinical. */
     static Theme defaultTheme();
 
-    /** Палитра 1.0 (холодный сине-серый с яркими акцентами модулей).
-        Живёт здесь, а не в плагине: плагин, начинавший со своей схемы,
-        переходит на тему библиотеки и лишь переключает её. */
+    /** Palette 1.0 (a cold blue-grey with bright module accents).
+        It lives here, not in a plugin: a plugin that started with its own
+        scheme moves to the library theme and only switches it. */
     static Theme originalTheme();
 
-    /** Загрузка из каталога: theme.json поверх defaultTheme().
-        Отсутствующие ключи не трогают значения default. */
+    /** Load from a directory: theme.json layered over defaultTheme().
+        Missing keys leave the default values untouched. */
     static Theme loadFromDirectory (const juce::File& dir, const Theme& fallback);
 
-    /** Запись в theme.json (все токены). */
+    /** Write to theme.json (every token). */
     bool saveToDirectory (const juce::File& dir) const;
 
-    /** Пары токен ↔ цвет: единый список для JSON, сохранения и отладки. */
+    /** Token ↔ colour pairs: one list for JSON, saving and debugging. */
     struct Token { const char* key; juce::Colour Theme::*member; };
     static const juce::Array<Token>& tokens();
 
-    /** Тема как дерево цветов (для JSON). */
+    /** The theme as a tree of colours (for JSON). */
     juce::var toVar() const;
-    /** Наложение дерева на тему: неизвестные ключи игнорируются. */
+    /** Layer a tree over the theme: unknown keys are ignored. */
     void applyVar (const juce::var& v);
 };
 
@@ -113,13 +113,13 @@ public:
 
     const Theme& getTheme() const noexcept { return theme; }
 
-    /** Список доступных тем: default + все каталоги в папке тем. */
+    /** Available themes: default plus every directory in the themes folder. */
     const juce::Array<Theme>& getThemes() const noexcept { return themes; }
 
-    /** Корень поиска тем: <app>/themes, или переменная SURGEUI_THEMES. */
+    /** Root for theme lookup: <app>/themes, or the SURGEUI_THEMES variable. */
     static juce::File themesRoot();
 
-    /** Перечитать каталоги тем. Активная тема сохраняется по имени. */
+    /** Re-read the theme directories. The active theme is kept by name. */
     void rescan();
 
     void setTheme (const Theme& t);
