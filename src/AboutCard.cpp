@@ -255,7 +255,10 @@ void AboutCard::paintContent (juce::Graphics& g)
     }
     else if (! logoArea.isEmpty())
     {
-        Logo::draw (g, logoArea.toFloat(), theme, logoImage);
+        if (info.logoFile.existsAsFile())
+            Logo::drawFile (g, logoArea.toFloat(), info.logoFile);
+        else
+            Logo::draw (g, logoArea.toFloat(), theme, logoImage);
     }
 
     // Links are drawn here: a Label would take the click that the card needs

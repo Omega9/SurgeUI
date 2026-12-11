@@ -42,6 +42,10 @@ public:
             and the About plate must never show two different marks. */
         juce::Image logo;
 
+        /** Свой файл знака: PNG/WebP с прозрачностью или SVG. Приоритетнее
+            `logo`, чтобы плагин мог положить векторный оригинал. */
+        juce::File logoFile;
+
         /** Optional brand block: draws the mark and the name in one go.
             A plugin whose header is one custom routine hands the same routine
             here, so the card cannot approximate the header — it repeats it

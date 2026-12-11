@@ -61,6 +61,12 @@ juce::Rectangle<float> SurgeHeader::logoArea (juce::Rectangle<float> block)
 void SurgeHeader::setTitle (const juce::String& text)    { titleText = text; repaint(); }
 void SurgeHeader::setSubtitle (const juce::String& text) { subtitleText = text; repaint(); }
 
+void SurgeHeader::setLogoFile (const juce::File& file)
+{
+    logoFile = file;
+    repaint();
+}
+
 void SurgeHeader::setLogoImage (const juce::Image& image)
 {
     logoImage = image;
@@ -125,7 +131,7 @@ juce::Font SurgeHeader::titleFontFor (int blockHeight)
 
 void SurgeHeader::paint (juce::Graphics& g)
 {
-    drawChrome (g, getLocalBounds(), theme, titleText, subtitleText, logoImage);
+    drawChrome (g, getLocalBounds(), theme, titleText, subtitleText, logoImage, logoFile);
 }
 
 void SurgeHeader::mouseUp (const juce::MouseEvent& e)
@@ -136,7 +142,8 @@ void SurgeHeader::mouseUp (const juce::MouseEvent& e)
 
 void SurgeHeader::drawChrome (juce::Graphics& g, juce::Rectangle<int> area,
                               const Theme& theme, const juce::String& title,
-                              const juce::String& subtitle, const juce::Image& logo)
+                              const juce::String& subtitle, const juce::Image& logo,
+                              const juce::File& drawLogoFile)
 {
     if (area.isEmpty()) return;
 
@@ -162,7 +169,10 @@ void SurgeHeader::drawChrome (juce::Graphics& g, juce::Rectangle<int> area,
 
         // Одна функция на шапку и About (как paintLogoBlock в TrePan):
         // картинка плагина → картинка темы → процедурный знак.
-        Logo::draw (g, glyph, theme, logo);
+        if (drawLogoFile.existsAsFile())
+            Logo::drawFile (g, glyph, drawLogoFile);
+        else
+            Logo::draw (g, glyph, theme, logo);
 
         // A name longer than the title block was clipped mid-letter: the
         // block is a fixed width, the word is not. Fit the word to the room

@@ -38,6 +38,31 @@ void drawImageFitted (juce::Graphics& g, const juce::Image& img,
 }
 } // namespace
 
+void drawFile (juce::Graphics& g, juce::Rectangle<float> area, const juce::File& file)
+{
+    if (area.getWidth() < 2.0f || area.getHeight() < 2.0f || ! file.existsAsFile())
+        return;
+
+    // Вектор: SVG разбирается в Drawable и масштабируется без потерь, поэтому
+    // один файл годится и для 28 px в шапке, и для 60 px в About.
+    if (file.hasFileExtension ("svg"))
+    {
+        if (auto stream = std::unique_ptr<juce::FileInputStream> (file.createInputStream()))
+            if (auto d = juce::Drawable::createFromImageDataStream (*stream))
+            {
+                d->drawWithin (g, area,
+                               juce::RectanglePlacement::centred
+                                   | juce::RectanglePlacement::onlyReduceInSize,
+                               1.0f);
+                return;
+            }
+    }
+
+    // Растр с прозрачностью (PNG/WebP/JPEG): вписываем по аспекту.
+    if (auto img = juce::ImageFileFormat::loadFrom (file); img.isValid())
+        drawImageFitted (g, img, area);
+}
+
 void draw (juce::Graphics& g, juce::Rectangle<float> area, const Theme& t,
            const juce::Image& image)
 {
@@ -50,14 +75,11 @@ void draw (juce::Graphics& g, juce::Rectangle<float> area, const Theme& t,
         return;
     }
 
-    // 2. Картинка темы: `icons/logo`.
+    // 2. Картинка темы: `icons/logo.(png|webp|svg)`. SVG рисуется вектором.
     if (const auto file = t.imageFor ("logo"); file.existsAsFile())
     {
-        if (auto img = juce::ImageFileFormat::loadFrom (file); img.isValid())
-        {
-            drawImageFitted (g, img, area);
-            return;
-        }
+        drawFile (g, area, file);
+        return;
     }
 
     // 3. Процедурный знак — квадрат по меньшей стороне.

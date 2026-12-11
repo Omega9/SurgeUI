@@ -22,6 +22,10 @@ namespace Logo
     void draw (juce::Graphics&, juce::Rectangle<float> area, const Theme&,
                const juce::Image& image = {});
 
+    /** Draws a logo FILE: SVG stays vector, PNG/WebP/JPEG keep their alpha.
+        One entry point for the header, About and a plugin's own artwork. */
+    void drawFile (juce::Graphics&, juce::Rectangle<float> area, const juce::File&);
+
     /** The area the mark occupies inside a given box, square and centred. */
     juce::Rectangle<float> fitted (juce::Rectangle<float> box);
 

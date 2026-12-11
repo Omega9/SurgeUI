@@ -521,6 +521,21 @@ void ThemeManager::rescan()
     auto root = themesRoot();
     juce::Logger::writeToLog ("themes root: " + root.getFullPathName()
                               + (root.isDirectory() ? " (ok)" : " (MISSING)"));
+
+    // Встроенная тема Default не загружается из каталога, поэтому у неё не было
+    // sourceDir — и `icons/logo.svg` из themes/default не находился: шапка и
+    // About рисовали процедурный знак вместо настоящего логотипа.
+    if (root.isDirectory())
+    {
+        const auto builtDir = root.getChildFile ("default");
+        if (builtDir.isDirectory())
+            for (auto& t : themes)
+                if (t.sourceDir == juce::File() && t.name.equalsIgnoreCase ("Default"))
+                {
+                    t.sourceDir = builtDir;
+                    t.fallbackDir = builtDir;
+                }
+    }
     if (root.isDirectory())
     {
         // Каталог default: из него берутся недостающие цвета и картинки.

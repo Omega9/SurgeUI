@@ -30,6 +30,10 @@ public:
         one cap height wide, a small gap, and the title shifts right to make
         room. An empty image leaves the title where it was. */
     void setLogoImage (const juce::Image& image);
+
+    /** Знак файлом: SVG остаётся вектором, PNG/WebP сохраняют прозрачность.
+        Один файл на шапку и About — второй образ не нужен. */
+    void setLogoFile (const juce::File& file);
     const juce::String& getTitle() const noexcept { return titleText; }
     const juce::String& getSubtitle() const noexcept { return subtitleText; }
 
@@ -63,7 +67,8 @@ public:
     static void drawChrome (juce::Graphics&, juce::Rectangle<int> area,
                             const Theme&, const juce::String& title,
                             const juce::String& subtitle,
-                            const juce::Image& logo = {});
+                            const juce::Image& logo = {},
+                            const juce::File& logoFile = {});
 
     /** Font of the title for a given strip height — the same rule TrePan
         uses, so the title keeps its weight when the window is short. */
@@ -80,6 +85,7 @@ private:
     std::vector<Entry> entries;
     juce::String titleText, subtitleText;
     juce::Image logoImage;
+    juce::File logoFile;
 
     /** Mark geometry, one formula for painting and for titleRight(): a mark
         drawn one way and measured another is what put the preset strip on
