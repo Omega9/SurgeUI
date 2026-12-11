@@ -36,9 +36,9 @@ void CardOverlay::paint (juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced (0.5f);
 
-    // Плитка полностью непрозрачная: сквозь неё не должны просвечивать
-    // панели и подписи под карточкой (именно это и читалось как «логотип
-    // просвечивает» — на самом деле просвечивала подложка).
+    // The plate is fully opaque: panels and captions behind the card must not
+    // show through it (that is exactly what read as "the logo shows through" —
+    // the plate was showing through, not the logo).
     g.setColour (theme.panelHi);
     g.fillRoundedRectangle (b, Defaults::cardCorner);
     g.setColour (theme.stroke.brighter (0.25f));

@@ -8,8 +8,8 @@ ParameterBinder::ParameterBinder (juce::AudioProcessorValueTreeState& s, const j
     jassert (param != nullptr);
     if (param != nullptr)
     {
-        // сохраняем конца диапазона; перевод через сам параметр
-        // (convertTo0to1/convertFrom0to1), чтобы учитывалась кривая
+        // keep the range ends; the mapping goes through the parameter itself
+        // (convertTo0to1/convertFrom0to1) so the curve is taken into account
         const auto& nr = param->getNormalisableRange();
         boundRange = juce::NormalisableRange<double> ((double) nr.start, (double) nr.end,
                                                       (double) nr.interval);
@@ -25,7 +25,7 @@ void ParameterBinder::attach (juce::Slider& s, ValueFormat fmt)
     button = nullptr;
     combo = nullptr;
     s.addListener (this);
-    // шкала контрола = шкала параметра, иначе на скью всё уплывает
+    // the control's scale equals the parameter's, otherwise a skewed range drifts
     s.setRange (boundRange.start, boundRange.end, boundRange.interval);
     s.setSkewFactor (1.0);
     s.setDoubleClickReturnValue (true, (double) param->convertFrom0to1 (param->getDefaultValue()));

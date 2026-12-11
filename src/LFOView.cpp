@@ -14,8 +14,8 @@ LFOView::LFOView()
 {
     setInterceptsMouseClicks (false, false);
 
-    // Смена темы: без подписки компонент навсегда остаётся
-    // с коричневой темой по умолчанию.
+    // Theme changes: without subscribing, the component keeps the brown
+    // default theme forever.
     ThemeManager::get().add (this);
 }
 

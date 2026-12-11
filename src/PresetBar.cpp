@@ -105,7 +105,7 @@ void PresetBar::setShowExport (bool shouldShow)
 void PresetBar::resized()
 {
     auto r = getLocalBounds();
-    // Одна плитка на обе стрелки: 52 px, половины по 26.
+    // One tile for both arrows: 52 px, halves of 26.
     step.setBounds (r.removeFromLeft (52).reduced (1));
 
     if (showExport)

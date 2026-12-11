@@ -7,19 +7,19 @@ namespace surge
 void SettingsButton::drawGear (juce::Graphics& g, juce::Rectangle<float> area,
                                juce::Colour stroke, juce::Colour hole)
 {
-    // Шестерня строится как единый контур: зубья идут от базовой окружности
-    // наружу, между ними — дуги. Важно, что дуги рисуются ПО часовой стрелке
-    // от текущей вершины: раньше контур прыгал от радиуса к радиусу по прямой
-    // радиально, и половина зубьев получалась «рваной».
+    // The gear is built as one contour: teeth rise outward from the base circle
+    // and arcs run between them. The arcs must be drawn CLOCKWISE from the
+    // current vertex: the contour used to jump from radius to radius along a
+    // radial line and half the teeth came out ragged.
     const auto c = area.getCentre();
     const float R = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f;
-    const float rOut = R * 0.50f;                 // окружность впадин
-    const float rTip = R * 0.88f;                 // вершины зубьев
+    const float rOut = R * 0.50f;                 // root circle
+    const float rTip = R * 0.88f;                 // tooth tips
     const float rBody = R * 0.56f;
     const int teeth = 8;
     const float pitch = juce::MathConstants<float>::twoPi / (float) teeth;
-    const float tipHalf = pitch * 0.16f;          // половина ширины вершины
-    const float flankHalf = pitch * 0.30f;        // половина ширины зуба у основания
+    const float tipHalf = pitch * 0.16f;          // half the tip width
+    const float flankHalf = pitch * 0.30f;        // half the tooth width at the root
     const float small = juce::MathConstants<float>::pi / 180.0f;
 
     auto pt = [&] (float ang, float rad)
@@ -39,9 +39,9 @@ void SettingsButton::drawGear (juce::Graphics& g, juce::Rectangle<float> area,
     for (int t = 0; t < teeth; ++t)
     {
         const float a = (float) t * pitch;
-        // впадина до подъёма зуба
+        // the root up to the tooth rise
         arc (gear, a, a + pitch * 0.5f - flankHalf, rBody);
-        // боковина и вершина зуба
+        // the flank and the tooth tip
         gear.lineTo (pt (a + pitch * 0.5f - flankHalf * 0.6f, rTip));
         arc (gear, a + pitch * 0.5f - flankHalf * 0.6f, a + pitch * 0.5f + flankHalf * 0.6f, rTip);
         gear.lineTo (pt (a + pitch * 0.5f + flankHalf, rBody));
@@ -59,7 +59,7 @@ void SettingsButton::drawGear (juce::Graphics& g, juce::Rectangle<float> area,
                                               juce::PathStrokeType::curved,
                                               juce::PathStrokeType::rounded));
 
-    // Отверстие с буртиком: кольцо читается как деталь, а не как точка.
+    // A hole with a shoulder: the ring reads as a part, not as a dot.
     g.setColour (stroke.withAlpha (0.35f));
     g.drawEllipse (c.x - R * 0.20f, c.y - R * 0.20f, R * 0.40f, R * 0.40f, 1.2f);
     g.setColour (stroke);
@@ -84,9 +84,9 @@ void SettingsButton::mouseDown (const juce::MouseEvent& e)
 {
     if (e.mods.isPopupMenu())
     {
-        // Секретный вход в редактор раскладки: три ПКМ подряд. Пауза больше
-        // полутора секунд обнуляет счёт, чтобы случайный клик не «заряжал»
-        // кнопку на будущее.
+        // The secret way into the layout editor: three right clicks in a row.
+        // A pause longer than a second and a half resets the count so a stray
+        // click does not "arm" the button for later.
         const auto now = juce::Time::getMillisecondCounter();
         if (now - lastSecretMs > 1500) secretCount = 0;
         lastSecretMs = now;
@@ -108,7 +108,7 @@ void SettingsButton::mouseDown (const juce::MouseEvent& e)
 
 void SettingsButton::mouseUp (const juce::MouseEvent& e)
 {
-    // ПКМ не открывает обычную плашку: она занята секретным жестом.
+    // A right click does not open the usual plate: it is taken by the secret gesture.
     if (e.mods.isPopupMenu()) return;
 
     juce::Button::mouseUp (e);
@@ -121,10 +121,10 @@ void SettingsButton::paintButton (juce::Graphics& g, bool over, bool down)
     const auto t = ThemeManager::get().getTheme();
     const auto plate = SurgeLookAndFeel::buttonPlate (*this);
 
-    // Плитка как у всех кнопок: шестерёнка — такая же кнопка, не значок.
-    // Та же плоская плитка, что у остальных кнопок шапки: ровная заливка,
-    // светлая линия по верхней кромке, тонкая рамка. Градиент остался
-    // только у панелей, где он означает объём, а не кнопку.
+    // The same plate as every button: the gear is a button, not a badge. The
+    // same flat plate as the other header buttons: a plain fill, a light line
+    // along the top edge, a thin frame. The gradient is left to panels, where it
+    // means volume rather than a button.
     const float radius = 5.0f;
     auto face = t.btn;
     if (down)      face = face.darker (0.16f);
@@ -138,8 +138,9 @@ void SettingsButton::paintButton (juce::Graphics& g, bool over, bool down)
     g.setColour (cardOpen ? t.trem : t.stroke.interpolatedWith (t.metalHi, 0.55f));
     g.drawRoundedRectangle (plate, radius, cardOpen ? 1.6f : 1.0f);
 
-    // Иконка идёт через общий реестр: тема может подменить её картинкой,
-    // иначе рисуется процедурная шестерёнка. Поле и вес штриха — общие.
+    // The icon goes through the shared registry: a theme may replace it with a
+    // picture, otherwise a procedural gear is drawn. Field and stroke weight are
+    // shared.
     Icons::draw (g, "settings", Icons::iconBox (plate), t,
                  t.text.withAlpha (over ? 1.0f : 0.86f));
 }

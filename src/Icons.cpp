@@ -14,15 +14,15 @@ juce::String shortName (const juce::String& action)
 
 juce::Rectangle<float> iconBox (juce::Rectangle<float> plate)
 {
-    // Одно и то же оптическое поле для всех иконок: 0.66 стороны плитки.
-    // Меняется только здесь, поэтому картинки не «прыгают» между кнопками.
+    // One and the same optical field for every icon: 0.66 of the plate side.
+    // It changes only here, so pictures do not jump between buttons.
     const float side = juce::jmin (plate.getWidth(), plate.getHeight());
     return plate.withSizeKeepingCentre (side * 0.66f, side * 0.66f);
 }
 
-// --- процедурные глифы -----------------------------------------------------
-// Все строятся в единичном квадрате (0..1) и масштабируются в area, чтобы
-// стрелки и шестерня имели одинаковую толщину штриха при любом размере.
+// --- procedural glyphs -----------------------------------------------------
+// All are built in the unit square (0..1) and scaled into area, so arrows and
+// the gear keep the same stroke weight at any size.
 
 static void arrowCurve (juce::Graphics& g, juce::Rectangle<float> a,
                         juce::Colour colour, bool mirrored)
@@ -34,14 +34,14 @@ static void arrowCurve (juce::Graphics& g, juce::Rectangle<float> a,
     const float w = juce::jmax (1.4f, a.getWidth() * 0.10f);
     const auto c = r.getCentre();
 
-    // Дуга от левого нижнего края вверх и вправо, затем стрелка у конца.
+    // An arc from the bottom left edge up and to the right, then an arrow at its end.
     juce::Path p;
     p.startNewSubPath (c.x - r.getWidth() * 0.28f, c.y + r.getHeight() * 0.22f);
     p.cubicTo (c.x - r.getWidth() * 0.40f, c.y - r.getHeight() * 0.34f,
                c.x + r.getWidth() * 0.16f, c.y - r.getHeight() * 0.42f,
                c.x + r.getWidth() * 0.30f, c.y - r.getHeight() * 0.16f);
 
-    // Острие: короткий клин в конце дуги, направленный вниз и влево.
+    // The tip: a short wedge at the end of the arc, pointing down and left.
     p.startNewSubPath (c.x + r.getWidth() * 0.06f, c.y - r.getHeight() * 0.22f);
     p.lineTo (c.x + r.getWidth() * 0.30f, c.y - r.getHeight() * 0.16f);
     p.lineTo (c.x + r.getWidth() * 0.26f, c.y + r.getHeight() * 0.08f);
@@ -63,13 +63,13 @@ static void resetGlyph (juce::Graphics& g, juce::Rectangle<float> a, juce::Colou
     const auto c = a.getCentre();
     const float rad = juce::jmin (a.getWidth(), a.getHeight()) * 0.34f;
 
-    // Круговая стрелка против часовой: от 300° до 190° по цикличности.
+    // A counter-clockwise circular arrow: from 300° to 190° the cyclic way.
     juce::Path p;
     p.addCentredArc (c.x, c.y, rad, rad, 0.0f,
                      juce::MathConstants<float>::pi * 1.62f,
                      juce::MathConstants<float>::pi * 2.85f, true);
 
-    // Острие у начала дуги.
+    // The tip sits at the start of the arc.
     const float ang = juce::MathConstants<float>::pi * 1.62f;
     const float tipX = c.x + std::sin (ang) * rad, tipY = c.y - std::cos (ang) * rad;
     p.startNewSubPath (tipX - a.getWidth() * 0.16f, tipY - a.getHeight() * 0.02f);

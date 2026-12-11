@@ -44,10 +44,10 @@ void CardManager::closeAll()
 
 void CardManager::notifyChanged()
 {
-    // Один колбэк на все действия менеджера: редактор в одном месте
-    // сбрасывает подсветку кнопок-открывателей (шестерёнка светится, пока
-    // её плашка открыта). Раньше каждый плагин помнил об этом сам, и
-    // на Autophony шестерёнка оставалась светящейся после Esc.
+    // One callback for every action of the manager: the editor resets the
+    // opener buttons' highlight in one place (the gear glows while its plate is
+    // open). Each plugin used to remember this itself, and on Autophony the gear
+    // stayed lit after Esc.
     if (onVisibilityChanged) onVisibilityChanged (isAnyOpen());
 }
 

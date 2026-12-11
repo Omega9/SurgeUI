@@ -15,9 +15,9 @@ AboutCard::Info::Info()
 }
 
 // ------------------------------------------------------------------ helpers
-// Название в About — ТО ЖЕ, что в шапке: тот же вызов и та же высота блока,
-// поэтому кегль совпадает сам собой. Раньше здесь стоял свой размер (44),
-// и карточка выглядела мельче заголовка окна.
+// The name in About is THE SAME as in the header: the same call and the same
+// block height, so the size matches by itself. There used to be a size of its
+// own here (44) and the card looked smaller than the window title.
 static juce::Font aboutTitleFont (const Theme& t)
 {
     return Defaults::titleFontFor (HIG::titleHeight, t);
@@ -142,8 +142,8 @@ void AboutCard::setLogoImage (const juce::Image& img)
 void AboutCard::rebuildRows()
 {
     title.setText (info.name.isNotEmpty() ? info.name : "About", juce::dontSendNotification);
-    // Название — ТЕМ ЖЕ шрифтом и кеглем, что в шапке: это один и тот же
-    // заголовок плагина, второй размер ему не нужен.
+    // The name uses THE SAME font and size as the header: it is the same plugin
+    // title, and a second size is not needed.
     title.setFont (aboutTitleFont (theme));
     title.setColour (juce::Label::textColourId, theme.text);
 
@@ -184,8 +184,8 @@ int AboutCard::preferredHeight() const
 
 void AboutCard::layoutContent (juce::Rectangle<int> area)
 {
-    // Логотип и название в одной строке (ideas/0017): знак слева, крупное
-    // имя справа. Высота строки задаётся логотипом, а не шрифтом.
+    // Logo and name on one line (ideas/0017): the mark on the left, the big
+    // name on the right. The row height is set by the logo, not by the font.
     if (info.brand)
     {
         // The header's own block, at the header's height: one routine, one
@@ -247,11 +247,11 @@ bool AboutCard::handleClick (const juce::Point<int>& p)
 
 void AboutCard::paintContent (juce::Graphics& g)
 {
-    // Чужое состояние графики не должно достаться знаку: если предыдущая
-    // отрисовка оставила setOpacity, логотип выходил бледным.
+    // A foreign graphics state must not reach the mark: if a previous paint
+    // left setOpacity behind, the logo came out pale.
     juce::Graphics::ScopedSaveState save (g);
 
-    // Знак тот же, что в шапке: либо её собственный блок, либо знак темы.
+    // The same mark as the header's: either its own block or the theme's sign.
     if (info.brand)
     {
         if (! brandArea.isEmpty())

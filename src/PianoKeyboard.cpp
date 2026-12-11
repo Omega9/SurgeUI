@@ -16,8 +16,8 @@ PianoKeyboard::PianoKeyboard()
     setMouseCursor (juce::MouseCursor::PointingHandCursor);
     setTitle ("Keyboard: click to play, right-click to mark");
 
-    // Смена темы: без подписки компонент навсегда остаётся
-    // с коричневой темой по умолчанию.
+    // Theme changes: without subscribing, the component keeps the brown
+    // default theme forever.
     ThemeManager::get().add (this);
 }
 
@@ -49,18 +49,18 @@ int PianoKeyboard::whiteKeyIndex (int note) const
 
 float PianoKeyboard::keyWidth() const
 {
-    // Клавиатура тянется во всю ширину окна, а не собирается в центре
-    // узкой полосой: ширина белой клавиши считается от доступной ширины,
-    // высота остаётся как есть. Пределы — чтобы клавиша не стала ни
-    // щепкой, ни доской.
+    // The keyboard stretches across the window width instead of gathering in a
+    // narrow band down the middle: the white key width comes from the available
+    // width while the height stays as it is. The limits keep a key from becoming
+    // a splinter or a plank.
     const float byWidth = getWidth() / juce::jmax (1.0f, (float) whiteKeyCount());
     return juce::jlimit (8.0f, 40.0f, byWidth);
 }
 
 float PianoKeyboard::keyZoneX() const
 {
-    // Никакого центрирования: ряд стартует от левого края и занимает всю
-    // ширину. Остаток < 1 клавиши уходит вправо как край полосы.
+    // No centring: the row starts at the left edge and takes the full width.
+    // A remainder of less than one key goes to the right as the edge of the band.
     return 0.0f;
 }
 

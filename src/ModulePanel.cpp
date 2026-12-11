@@ -27,8 +27,8 @@ void ModulePanel::applyTheme (const Theme& t)
 {
     theme = t;
 
-    // Списки-образцы внутри панели задавали фон один раз при создании и
-    // после смены темы оставались тёмными (белый текст на чёрном).
+    // Sample lists inside the panel set their background once at construction
+    // and stayed dark after a theme change (white text on black).
     for (auto* child : getChildren())
         if (auto* lb = dynamic_cast<juce::ListBox*> (child))
         {

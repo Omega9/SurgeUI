@@ -10,8 +10,8 @@ EqCurve::EqCurve()
     for (int i = 0; i < numBands; ++i)
         bands[(size_t) i].freq = defaults[i];
 
-    // Смена темы: без подписки компонент навсегда остаётся
-    // с коричневой темой по умолчанию.
+    // Theme changes: without subscribing, the component keeps the brown
+    // default theme forever.
     ThemeManager::get().add (this);
 }
 
@@ -67,7 +67,7 @@ void EqCurve::mouseDown (const juce::MouseEvent& e)
     dragging = e.mods.isPopupMenu() ? -1 : nodeAt (e.position);
     if (dragging < 0 && ! e.mods.isPopupMenu())
     {
-        // ближайший по X узел, чтобы тащить сразу после клика
+        // the node nearest in X, so it can be dragged right after the click
         float best = 1e9f; int idx = -1;
         for (int i = 0; i < numBands; ++i)
         {
@@ -103,7 +103,7 @@ void EqCurve::paint (juce::Graphics& g)
     g.setColour (theme.glass);
     g.fillRoundedRectangle (r, 6.0f);
 
-    // сетка: 0 dB и октавные линии
+    // the grid: the 0 dB line and the octave lines
     g.setColour (theme.stroke.withAlpha (0.55f));
     g.drawLine (r.getX(), toY (0.0f), r.getRight(), toY (0.0f), 1.0f);
     for (float db : { -12.0f, -6.0f, 6.0f, 12.0f })
@@ -119,19 +119,19 @@ void EqCurve::paint (juce::Graphics& g)
     g.setFont (theme.font ("body", 9.0f));
     g.drawText ("dB", r.getX() + 6, r.getY() + 2, 30, 12, juce::Justification::left);
 
-    // фоновый тракт: сумма всех полос
+    // the background path: the sum of all bands
     juce::Path sum;
     sum.startNewSubPath (r.getX() + 6, toY (0.0f));
     for (float xx = r.getX() + 6; xx < r.getRight() - 6; xx += 1.0f)
         sum.lineTo (xx, toY (magnitudeDb (fromX (xx))));
     sum.lineTo (r.getRight() - 6, toY (0.0f));
     sum.closeSubPath();
-    // Главная линия эквализации: светлая кость, заметно толще полосных
+    // The main equalisation line: light bone, noticeably thicker than the bands
     g.setColour (theme.text.withAlpha (0.10f));
     g.fillPath (sum);
-    // Подложку кривой берём от текста, а не от metalLo: на светлой теме
-    // metalLo почти чёрный, но у светлой палитры подложка должна быть
-    // тёмной, а сама линия — всё равно от text (иначе пропадёт).
+    // The curve's backing comes from text, not metalLo: on a light theme metalLo
+    // is nearly black, but in a light palette the backing must be dark while the
+    // line itself still comes from text (otherwise it disappears).
     g.setColour (theme.metalLo.interpolatedWith (theme.panel, 0.45f).withAlpha (0.75f));
     g.strokePath (sum, juce::PathStrokeType (5.0f, juce::PathStrokeType::curved,
                                              juce::PathStrokeType::rounded));
@@ -148,8 +148,8 @@ void EqCurve::paint (juce::Graphics& g)
         const auto& b = bands[(size_t) i];
         juce::Path curve;
         const float x = toX (b.freq);
-        // полуширина полосы в пикселях: ось логарифмическая, поэтому
-        // берём отрезок между соседними октавами
+        // the half-width of a band in pixels: the axis is logarithmic, so we
+        // take the segment between neighbouring octaves
         const float pxPerOct = (toX (b.freq * 2.0f) - toX (b.freq * 0.5f)) / 2.0f;
         const float bwPx = juce::jmax (24.0f, pxPerOct * (0.75f + 0.5f / b.q));
         bool started = false;

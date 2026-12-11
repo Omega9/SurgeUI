@@ -17,7 +17,7 @@ bool hasImage (const Theme& t)
 
 namespace
 {
-/** Вписывает картинку в область по аспекту, не искажая и не обрезая. */
+/** Fits a picture into an area by aspect, without stretching or cropping. */
 void drawImageFitted (juce::Graphics& g, const juce::Image& img,
                       juce::Rectangle<float> area)
 {
@@ -43,8 +43,8 @@ void drawFile (juce::Graphics& g, juce::Rectangle<float> area, const juce::File&
     if (area.getWidth() < 2.0f || area.getHeight() < 2.0f || ! file.existsAsFile())
         return;
 
-    // Вектор: SVG разбирается в Drawable и масштабируется без потерь, поэтому
-    // один файл годится и для 28 px в шапке, и для 60 px в About.
+    // Vector: SVG is parsed into a Drawable and scales without loss, so one
+    // file serves both 28 px in the header and 60 px in About.
     if (file.hasFileExtension ("svg"))
     {
         if (auto stream = std::unique_ptr<juce::FileInputStream> (file.createInputStream()))
@@ -58,7 +58,7 @@ void drawFile (juce::Graphics& g, juce::Rectangle<float> area, const juce::File&
             }
     }
 
-    // Растр с прозрачностью (PNG/WebP/JPEG): вписываем по аспекту.
+    // A raster with alpha (PNG/WebP/JPEG): fitted by aspect.
     if (auto img = juce::ImageFileFormat::loadFrom (file); img.isValid())
         drawImageFitted (g, img, area);
 }
@@ -68,32 +68,32 @@ void draw (juce::Graphics& g, juce::Rectangle<float> area, const Theme& t,
 {
     if (area.getWidth() < 2.0f || area.getHeight() < 2.0f) return;
 
-    // 1. Картинка плагина (Autophony передаёт её из BinaryData).
+    // 1. The plugin's picture (Autophony passes it from BinaryData).
     if (image.isValid())
     {
         drawImageFitted (g, image, area);
         return;
     }
 
-    // 2. Картинка темы: `icons/logo.(png|webp|svg)`. SVG рисуется вектором.
+    // 2. The theme's picture: `icons/logo.(png|webp|svg)`. SVG is drawn as vector.
     if (const auto file = t.imageFor ("logo"); file.existsAsFile())
     {
         drawFile (g, area, file);
         return;
     }
 
-    // 3. Процедурный знак — квадрат по меньшей стороне.
+    // 3. The procedural mark — a square by the smaller side.
     const auto r = fitted (area);
 
-    // Процедурный знак: плитка с монограммой. Он же стоит в демо и в
-    // плагине без графики — «семейное» чтение важнее картинки.
+    // The procedural mark: a tile with a monogram. It is used in the demo and in
+    // a plugin without artwork — the family reading matters more than a picture.
     const float radius = r.getWidth() * 0.24f;
     g.setColour (t.panelHi);
     g.fillRoundedRectangle (r, radius);
     g.setColour (t.stroke.interpolatedWith (t.metalHi, 0.55f));
     g.drawRoundedRectangle (r, radius, 1.0f);
 
-    // Диагональ как «звуковая волна»: две дуги разной толщины.
+    // A diagonal as a "sound wave": two arcs of different thickness.
     g.setColour (t.trem);
     const float cx = r.getCentreX(), cy = r.getCentreY();
     for (int i = 0; i < 2; ++i)

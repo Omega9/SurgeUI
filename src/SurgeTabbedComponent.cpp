@@ -3,12 +3,12 @@
 namespace surge
 {
 // ---------------------------------------------------------------------------
-// SurgeTabBarPainter — рисует только полосу вкладок
+// SurgeTabBarPainter — paints only the tab strip
 // ---------------------------------------------------------------------------
 SurgeTabBarPainter::SurgeTabBarPainter() = default;
 
-// Кнопка «ещё вкладки»: без неё TabbedButtonBar падает в setAlwaysOnTop
-// на nullptr, когда полоса не вмещается. Берём штатную из LookAndFeel_V2.
+// The "more tabs" button: without it TabbedButtonBar crashes in setAlwaysOnTop
+// on a nullptr when the strip does not fit. We take the stock one from LookAndFeel_V2.
 juce::Button* SurgeTabBarPainter::createTabBarExtrasButton ()
 {
     return juce::LookAndFeel_V2::createTabBarExtrasButton();
@@ -64,7 +64,7 @@ void SurgeTabBarPainter::fillTabButtonShape (juce::TabBarButton&, juce::Graphics
 
 void SurgeTabBarPainter::drawTabbedButtonBarBackground (juce::TabbedButtonBar&, juce::Graphics&)
 {
-    // Фон рисуется самими вкладками: полоса не должна быть отдельным блоком.
+    // The background is painted by the tabs themselves: the strip must not be a separate block.
 }
 
 void SurgeTabBarPainter::drawTabAreaBehindFrontButton (juce::TabbedButtonBar& bar,
@@ -73,8 +73,8 @@ void SurgeTabBarPainter::drawTabAreaBehindFrontButton (juce::TabbedButtonBar& ba
 {
     juce::ignoreUnused (w);
 
-    // Линия-разделитель под рядом, кроме места под активной вкладкой:
-    // она сливается с содержимым.
+    // The divider line under the row, except where the active tab sits: it
+    // merges with the content.
     juce::Rectangle<int> frontArea;
     if (auto* front = bar.getTabButton (bar.getCurrentTabIndex()))
         frontArea = front->getBounds();
@@ -101,7 +101,7 @@ void SurgeTabBarPainter::drawTabButton (juce::TabBarButton& button, juce::Graphi
     auto r = button.getActiveArea().toFloat();
     if (r.isEmpty()) return;
 
-    // Активная вкладка приподнята на 2 px; неактивные стоят на общей линии.
+    // The active tab is lifted by 2 px; inactive ones sit on the common line.
     if (active)
         r = r.translated (0.0f, -2.0f);
 
@@ -156,7 +156,7 @@ void SurgeTabBarPainter::drawTabButtonText (juce::TabBarButton& button, juce::Gr
 }
 
 // ---------------------------------------------------------------------------
-// SurgeTabbedComponent — обычный TabbedComponent со своим рисователем вкладок
+// SurgeTabbedComponent — an ordinary TabbedComponent with its own tab painter
 // ---------------------------------------------------------------------------
 SurgeTabbedComponent::SurgeTabbedComponent (juce::TabbedButtonBar::Orientation orientation)
     : juce::TabbedComponent (orientation)
@@ -167,15 +167,15 @@ SurgeTabbedComponent::SurgeTabbedComponent (juce::TabbedButtonBar::Orientation o
     painter.theme = theme;
     getTabbedButtonBar().setLookAndFeel (&painter);
 
-    // Сплошную светлую рамку вокруг содержимого рисует outline TabbedComponent.
-    // У блоков рамка 1 px цветом stroke, поэтому контур убираем.
+    // The TabbedComponent outline paints a solid light frame around the content.
+    // Blocks have a 1 px stroke frame, so the outline is removed.
     setOutline (0);
     setIndent (0);
 }
 
 SurgeTabbedComponent::~SurgeTabbedComponent()
 {
-    // Пояс вкладок перестаёт ссылаться на painter ДО удаления painter.
+    // The tab belt stops referring to the painter BEFORE the painter is deleted.
     getTabbedButtonBar().setLookAndFeel (nullptr);
     ThemeManager::get().remove (this);
 }
@@ -212,7 +212,7 @@ int SurgeTabbedComponent::getTabAccentIndex (int tabIndex) const
 
 void SurgeTabbedComponent::paint (juce::Graphics& g)
 {
-    // Как панели модулей: тёмная подложка и светлая скруглённая кромка.
+    // Like module panels: a dark backing and a light rounded edge.
     auto r = getLocalBounds().toFloat().reduced (0.5f);
     g.setColour (theme.panel);
     g.fillRoundedRectangle (r, 9.0f);

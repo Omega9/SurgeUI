@@ -53,7 +53,7 @@ SurgeHeader::~SurgeHeader() { ThemeManager::get().remove (this); }
 
 juce::Rectangle<float> SurgeHeader::logoArea (juce::Rectangle<float> block)
 {
-    // Как в AboutCard: знак не выше строки, слева, по центру по вертикали.
+    // As in AboutCard: the mark is no taller than the line, on the left, centred vertically.
     const float side = juce::jlimit (28.0f, 48.0f, block.getHeight() * 0.52f);
     return { block.getX() + 2.0f, block.getCentreY() - side * 0.5f, side, side };
 }
@@ -101,8 +101,9 @@ int SurgeHeader::titleRight() const
     auto block = HIG::titleArea().toFloat();
     float x = block.getX() + 2.0f;
 
-    // Логотип есть всегда: картинка темы или процедурный знак. Геометрия
-    // одна на рисовку и на titleRight(), иначе строка настроек снова наедет.
+    // The logo is always there: the theme's picture or the procedural mark. One
+    // geometry for painting and for titleRight(), otherwise the settings row
+    // runs over it again.
     const auto glyph = logoArea (block);
     x = glyph.getRight() + logoGap;
 
@@ -155,20 +156,20 @@ void SurgeHeader::drawChrome (juce::Graphics& g, juce::Rectangle<int> area,
     g.setColour (theme.stroke);
     g.drawHorizontalLine (area.getBottom() - 1, (float) area.getX(), (float) area.getRight());
 
-    // Заголовок: тот же jlimit (30, 50, высота * 0.72), что в TrePan.
+    // The title: the same jlimit (30, 50, height * 0.72) as in TrePan.
     {
         auto block = HIG::titleArea().toFloat();
         g.setColour (theme.text);
         g.setFont (titleFontFor ((int) block.getHeight()));
 
-        // Логотип у названия — регламент (ideas/0016): квадрат высотой
-        // около половины title-блока, слева от текста, с постоянным
-        // зазором. Если тема не дала картинку, рисуется процедурный знак,
-        // поэтому демо и плагин без графики выглядят одинаково.
+        // The logo beside the name is a rule (ideas/0016): a square about half
+        // the title block tall, left of the text, with a constant gap. When the
+        // theme gives no picture, a procedural mark is drawn, so the demo and a
+        // plugin without artwork look the same.
         const auto glyph = logoArea (block);
 
-        // Одна функция на шапку и About (как paintLogoBlock в TrePan):
-        // картинка плагина → картинка темы → процедурный знак.
+        // One function for the header and About (like paintLogoBlock in TrePan):
+        // the plugin's picture → the theme's picture → the procedural mark.
         if (drawLogoFile.existsAsFile())
             Logo::drawFile (g, glyph, drawLogoFile);
         else

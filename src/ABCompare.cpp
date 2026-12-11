@@ -41,10 +41,10 @@ void ABCompare::applyTheme (const Theme& t)
 
 ABCompare::Zones ABCompare::zonesFor (juce::Rectangle<float> r)
 {
-    // Ряд из трёх частей с РАВНЫМИ зазорами, отцентрованный в плитке.
-    // Раньше ширина стрелки имела жёсткий минимум 10 px: в узкой шапке
-    // середина была уже этого минимума, и стрелка с тенью налезала на B.
-    // Теперь части считаются от реального места, а не от минимума.
+    // A row of three parts with EQUAL gaps, centred in the plate. The arrow
+    // used to have a hard 10 px minimum: in a narrow header the middle was
+    // thinner than that minimum and the arrow with its shadow ran over B. Now
+    // the parts are computed from the real space, not from a minimum.
     r = r.reduced (3.0f);
 
     const float gap    = 5.0f;
@@ -63,8 +63,8 @@ ABCompare::Zones ABCompare::zonesFor (juce::Rectangle<float> r)
     row.removeFromLeft (gap);
     z.b = row.removeFromLeft (slot);
 
-    // Клик по стрелке принимаем по всей высоте плитки: у узкой стрелки
-    // видимая часть — 18x20 px, и часть нажатий уходила впустую.
+    // A click on the arrow is accepted over the whole plate height: on a narrow
+    // arrow the visible part is 18x20 px and some presses went nowhere.
     z.arrow = juce::Rectangle<float> (z.arrow.getX(), rowTop, z.arrow.getWidth(),
                                       rowBottom - rowTop);
     return z;
@@ -74,9 +74,9 @@ void ABCompare::paint (juce::Graphics& g)
 {
     const auto z = zonesFor (getLocalBounds().toFloat());
 
-    // Одна плитка на все три части: A, стрелка и B читаются как один
-    // элемент с тремя половинами, а не как три отдельные кнопки. Рамка
-    // общая, разделители — внутренние.
+    // One plate for all three parts: A, the arrow and B read as one element
+    // with three halves, not as three separate buttons. One outer frame, inner
+    // dividers.
     const auto plate = getLocalBounds().toFloat().reduced (3.0f);
     const float radius = 5.0f;
 
@@ -85,15 +85,15 @@ void ABCompare::paint (juce::Graphics& g)
     g.setColour (theme.stroke.interpolatedWith (theme.metalHi, 0.55f));
     g.drawRoundedRectangle (plate, radius, 1.0f);
 
-    // Активная половина: заливка и золотая рамка сегмента.
+    // The active half: a fill and a gold segment frame.
     const auto seg = (active == 0 ? z.a : z.b).reduced (1.0f, 2.0f);
     g.setColour (theme.trem.withAlpha (0.16f));
     g.fillRoundedRectangle (seg, 4.0f);
     g.setColour (theme.trem);
     g.drawRoundedRectangle (seg, 4.0f, 1.4f);
 
-    // Наведение: та часть, на которую можно нажать, подсвечивается — иначе
-    // стрелка между A и B читается как рисунок, а не как действие.
+    // Hover: the part that can be pressed is highlighted — otherwise the arrow
+    // between A and B reads as a picture rather than an action.
     if (flashPart >= 0)
     {
         const auto fz = (flashPart == 0 ? z.a : z.b).reduced (1.0f, 2.0f);
@@ -116,7 +116,7 @@ void ABCompare::paint (juce::Graphics& g)
     g.drawText ("A", z.a.toNearestInt(), juce::Justification::centred, false);
     g.drawText ("B", z.b.toNearestInt(), juce::Justification::centred, false);
 
-    // Стрелка направления копирования: в A смотрит вправо, в B — влево.
+    // The copy-direction arrow: it points right in A and left in B.
     auto box = z.arrow.withSizeKeepingCentre (z.arrow.getWidth(),
                                               juce::jmin (z.arrow.getHeight(),
                                                           z.a.getHeight() * 0.80f));
@@ -148,7 +148,7 @@ int ABCompare::partAt (juce::Point<float> p) const
     const auto z = zonesFor (getLocalBounds().toFloat());
     if (z.a.contains (p)) return 0;
     if (z.b.contains (p)) return 2;
-    return 1;                      // всё, что не A и не B, — стрелка
+    return 1;                      // everything that is not A and not B is the arrow
 }
 
 void ABCompare::mouseMove (const juce::MouseEvent& e)
@@ -167,9 +167,9 @@ void ABCompare::mouseDown (const juce::MouseEvent& e)
     const auto z = zonesFor (getLocalBounds().toFloat());
     const auto p = e.position;
 
-    // Порядок важен: A и B — свои квадраты, а ВСЁ остальное в плитке
-    // считается стрелкой. Раньше середина имела отдельную зону: клик мимо
-    // неё (в зазор) не делал ничего, и стрелка казалась мёртвой.
+    // Order matters: A and B are their own squares and EVERYTHING else in the
+    // plate counts as the arrow. The middle used to have its own zone: a click
+    // beside it (in the gap) did nothing and the arrow seemed dead.
     if (z.a.contains (p))      { if (onSelect) onSelect (0); }
     else if (z.b.contains (p)) { if (onSelect) onSelect (1); }
     else                       { if (onCopy) onCopy(); }

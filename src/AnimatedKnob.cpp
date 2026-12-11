@@ -9,8 +9,8 @@ AnimatedKnob::AnimatedKnob()
     setWantsKeyboardFocus (true);
     setTitle ("Knob");
 
-    // Смена темы: без подписки компонент навсегда остаётся
-    // с коричневой темой по умолчанию.
+    // Theme changes: without subscribing, the component keeps the brown
+    // default theme forever.
     ThemeManager::get().add (this);
 }
 
@@ -68,7 +68,7 @@ void AnimatedKnob::tick (double dt)
 
 void AnimatedKnob::paint (juce::Graphics& g)
 {
-    // строго квадратная область, иначе кольцо становится овальным
+    // a strictly square area, otherwise the ring becomes an oval
     const auto side = (float) juce::jmin (getWidth(), getHeight());
     auto b = juce::Rectangle<float> (0, 0, side, side)
                  .withCentre (getLocalBounds().toFloat().getCentre()).reduced (2.0f);

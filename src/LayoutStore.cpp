@@ -35,8 +35,8 @@ bool LayoutStore::load()
         e.name = it.getProperty ("name", juce::var()).toString();
         if (e.name.isEmpty()) continue;
 
-        // Принимаем либо пиксели (px), либо ячейки (cells). Пиксели
-        // переводятся обратно в ячейки, чтобы файл всегда был про сетку.
+        // Either pixels (px) or cells are accepted. Pixels are converted back
+        // into cells so the file always speaks in grid units.
         if (it.hasProperty ("cells"))
         {
             auto c = it.getProperty ("cells", juce::var());
@@ -187,9 +187,9 @@ bool LayoutStore::save() const
     {
         juce::DynamicObject::Ptr obj (new juce::DynamicObject());
         obj->setProperty ("name", e.name);
-        // x в файле всегда «от края, на который смотрит anchor»: при topLeft
-        // это левый край, при topRight — правый. Так файл переживает окна
-        // другой ширины без пересчёта при каждой загрузке.
+        // In the file x is always "from the edge the anchor looks at": left edge
+        // for topLeft, right edge for topRight. That way the file survives
+        // windows of another width without a recount on every load.
         juce::Array<juce::var> c { e.cells.getX(), e.cells.getY(), e.cells.getWidth(), e.cells.getHeight() };
         obj->setProperty ("cells", c);
         obj->setProperty ("anchor", LayoutItem::anchorName (e.anchor));
@@ -222,9 +222,10 @@ void LayoutStore::set (const juce::String& name, juce::Rectangle<int> pixels,
     float x = pixels.getX() / (float) Grid::cell;
     float y = pixels.getY() / (float) Grid::cell;
 
-    // Для привязанных к правому/нижнему краю храним расстояние ОТ края до
-    // одноимённого края элемента: переезд окна другой ширины не тянет за
-    // собой ряд, а нижние блоки не уезжают в середину при растяжении.
+    // For entries anchored right or bottom we store the distance FROM that edge
+    // to the same edge of the element: a window of another width does not drag
+    // the row along, and bottom blocks do not slide into the middle when
+    // stretched.
     if (LayoutItem::isRight (anchor) && containerWidth > 0)
         x = (float) (containerWidth - pixels.getRight()) / (float) Grid::cell;
 
@@ -255,7 +256,7 @@ juce::Rectangle<int> LayoutStore::get (const juce::String& name, juce::Rectangle
         int x = Grid::px (e.cells.getX());
         int y = Grid::px (e.cells.getY());
 
-        // Размер окна не задан — берём тот, под который файл писался.
+        // The window size is not given — use the one the file was written for.
         const int useW = windowWidth  > 0 ? windowWidth  : referenceWidth;
         const int useH = windowHeight > 0 ? windowHeight : referenceHeight;
 

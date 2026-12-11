@@ -75,9 +75,9 @@ juce::String LayoutHtml::build (const std::vector<LayoutHtmlItem>& items,
 
     juce::String body;
 
-    // Плашки строятся в своём буфере: на странице они стоят ПОД окном, в
-    // собственных рамках, а не поверх плагина. Координаты у них остаются
-    // локальными — такими же, как в приложении, где плашка центрируется.
+    // Plates are built in their own buffer: on the page they sit UNDER the
+    // window, in frames of their own, not over the plugin. Their coordinates
+    // stay local — the same as in the application, where a plate is centred.
     juce::String cardBody;
 
     for (const auto& it : items)
@@ -182,9 +182,9 @@ juce::String LayoutHtml::build (const std::vector<LayoutHtmlItem>& items,
             body << "</div>";
         }
 
-        // Элементы плашки живут ВНУТРИ её рамки: они позиционируются
-        // относительно карточки, а не окна. Иначе на странице они
-        // наезжали бы на само плагинное окно.
+        // Plate elements live INSIDE the plate's frame: they are positioned
+        // relative to the card, not the window. Otherwise on the page they would
+        // run over the plugin window itself.
         const bool isCard = kind == "card";
         if (isCard) cardBody << "<div class=\"handle\"></div></div>\n";
         else        body     << "<div class=\"handle\"></div></div>\n";
@@ -380,9 +380,9 @@ juce::String LayoutHtml::build (const std::vector<LayoutHtmlItem>& items,
     background:#2c2a26;border:1px solid #4a453c;border-radius:4px;
     color:var(--text);font-size:11px;text-decoration:none}
 
-  /* Плашки живут ПОД окном, в своём ряду: в приложении они центрируются,
-     но дизайнеру нужно менять их размер и двигать содержимое — для этого
-     им нужна собственная рамка на странице, а не наложение на плагин. */
+  /* Plates live UNDER the window, in a row of their own: in the application they
+     are centred, but a designer needs to resize them and move their contents —
+     that needs a frame of their own on the page, not an overlay on the plugin. */
   #left{display:flex;flex-direction:column;gap:16px;flex:none}
   #cards{flex:none}
   #cards h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--dim)}

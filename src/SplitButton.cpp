@@ -3,7 +3,7 @@ namespace surge
 {
 namespace { juce::Rectangle<float> plateOf (const juce::Component& c)
 {
-    // Та же плитка, что у кнопок: одинаковый отступ по обеим осям.
+    // The same plate as the buttons: an equal inset on both axes.
     return c.getLocalBounds().toFloat().reduced (3.0f);
 } }
 
@@ -48,13 +48,12 @@ void SplitButton::paint (juce::Graphics& g)
     const auto plate = plateOf (*this);
     const float radius = 5.0f;
 
-    // Одна плитка на обе половины: так порядок задаёт компонент, а не
-    // место, с которого началась раскладка (из-за этого undo и redo
-    // менялись местами).
+    // One plate for both halves: that way the component sets the order, not the
+    // edge the layout started from (which is why undo and redo swapped places).
     g.setColour (theme.btn);
     g.fillRoundedRectangle (plate, radius);
 
-    // Разделитель: половины должны читаться как две кнопки в одной плите.
+    // A divider: the halves must read as two buttons in one plate.
     const float mid = plate.getCentreX();
     g.setColour (theme.stroke.interpolatedWith (theme.metalHi, 0.35f));
     g.drawVerticalLine (juce::roundToInt (mid), plate.getY() + 4.0f, plate.getBottom() - 4.0f);
@@ -62,7 +61,7 @@ void SplitButton::paint (juce::Graphics& g)
     g.setColour (theme.stroke.interpolatedWith (theme.metalHi, 0.55f));
     g.drawRoundedRectangle (plate, radius, 1.0f);
 
-    // Половины рисуются как глифы, если строка односимвольная.
+    // The halves are drawn as glyphs when the string is a single character.
     auto drawHalf = [&] (juce::Rectangle<float> half, const juce::String& text, bool on, bool down)
     {
         if (down)

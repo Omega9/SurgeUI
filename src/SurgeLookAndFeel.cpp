@@ -22,9 +22,9 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
 {
     active = t;
 
-    // Светлая тема (кафель): металл не может светиться — он должен быть
-    // контуром. Определяем по яркости фона, а не по имени темы: имя
-    // свободное, яркость — свойство палитры.
+    // A light theme (tile): metal cannot glow — it has to be an outline. This
+    // is decided by the background's brightness, not the theme's name: a name is
+    // free text, brightness is a property of the palette.
     lightTheme = t.bg.getPerceivedBrightness() > 0.55f;
     if (lightTheme)
     {
@@ -46,9 +46,9 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::Slider::textBoxBackgroundColourId,     t.panel);
     setColour (juce::Slider::textBoxHighlightColourId,      t.trem.withAlpha (0.35f));
     setColour (juce::Slider::textBoxOutlineColourId,        t.stroke);
-    // Светлая тема: поле светлее панели и текст тёмный. Затемнение
-    // panelHi.darker(0.35) годилось только для тёмных тем — на Clinical
-    // получался серый прямоугольник со светлым текстом.
+    // A light theme: the field is lighter than the panel and the text is dark.
+    // Darkening with panelHi.darker(0.35) only worked for dark themes — on
+    // Clinical it produced a grey rectangle with light text.
     const auto fieldBg = lightTheme ? t.panelHi : t.panelHi.darker (0.35f);
     setColour (juce::TextEditor::backgroundColourId,        fieldBg);
     setColour (juce::TextEditor::textColourId,              t.text);
@@ -84,9 +84,9 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::ListBox::outlineColourId,              t.stroke);
     setColour (juce::TextEditor::backgroundColourId,        fieldBg);
 
-    // Выделение в списках и таблицах, бегунок прокрутки и подсветка меню:
-    // без них ListBox/ScrollBar/ComboBox брали системно-синие цвета,
-    // которые в этой палитре читались как чужеродные.
+    // Selection in lists and tables, the scroll thumb and the menu highlight:
+    // without them ListBox/ScrollBar/ComboBox took system blue colours that read
+    // as foreign in this palette.
     setColour (juce::ListBox::textColourId,                 t.text);
     setColour (juce::TextEditor::highlightedTextColourId,   t.text);
     setColour (juce::PopupMenu::backgroundColourId,         t.panelHi);
@@ -101,10 +101,10 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::ScrollBar::thumbColourId,              t.scrollThumb);
     setColour (juce::ScrollBar::trackColourId,              t.track);
 
-    // setColour только записывает цвета внутрь LookAndFeel. Уже созданные
-    // компоненты держат собственный кэш и о смене не узнают — им нужен
-    // lookAndFeelChanged(). Desktop::getComponents() даёт только окна
-    // верхнего уровня, поэтому обходим всё дерево рекурсивно.
+    // setColour only stores colours inside the LookAndFeel. Components that
+    // already exist keep their own cache and never hear about the change — they
+    // need lookAndFeelChanged(). Desktop::getComponents() returns top-level
+    // windows only, so the whole tree is walked recursively.
     for (int i = 0; i < juce::Desktop::getInstance().getNumComponents(); ++i)
         if (auto* comp = juce::Desktop::getInstance().getComponent (i))
             notifyThemeChanged (*comp);
@@ -163,8 +163,9 @@ void SurgeLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
     const float bodyR = arcR - arcW * (1.0f + metrics.knobBodyInset);
     if (bodyR > 3.0f)
     {
-        // Тема может прислать готовую картинку ручки ("images": {"knob": ...}).
-        // Тогда тело, фаска и блик не рисуются: спрайт уже содержит материал.
+        // A theme may supply a ready knob picture ("images": {"knob": ...}).
+        // Then the body, bevel and highlight are not drawn: the sprite already
+        // holds the material.
         if (const auto img = themeImage ("knob"); img.isValid())
         {
             const auto side2 = bodyR * 2.0f;
@@ -204,8 +205,8 @@ void SurgeLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
     g.drawLine (px0, py0, px1, py1, 2.0f);
 }
 
-// Картинка темы для элемента. Пустой Image значит «рисуй процедурно».
-// Кэш сбрасывается при смене темы: файлы читаются один раз, а не на кадр.
+// The theme's image for an element. An empty Image means "draw procedurally".
+// The cache is dropped on a theme change: files are read once, not per frame.
 juce::Image SurgeLookAndFeel::themeImage (const juce::String& element) const
 {
     if (imageCacheTheme != active.name)
@@ -226,14 +227,14 @@ juce::Image SurgeLookAndFeel::themeImage (const juce::String& element) const
     return img;
 }
 
-// Один кругляш на всё: свитч, чекбокс и ручка слайдера. Шар с тёмной
-// фаской, металлическим градиентом и светлым бликом сверху.
+// One ball for everything: switch, checkbox and slider handle. A sphere with a
+// dark bevel, a metal gradient and a light highlight on top.
 void SurgeLookAndFeel::paintKnobBall (juce::Graphics& g, juce::Rectangle<float> area,
                                       bool on, bool hot) const
 {
-    // Те же константы, что у шара в свитче: 0.55 → 0.85 металла и фаска
-    // tickColourId. Иначе чекбокс и слайдер выглядели светлее и жестянее
-    // свитча, который читается как латунь.
+    // The same constants as the switch's ball: 0.55 → 0.85 metal and a bevel in
+    // tickColourId. Otherwise checkbox and slider looked lighter and more tinny
+    // than the switch, which reads as brass.
     juce::ColourGradient kg (active.metalHi.withAlpha (hot ? 0.85f : 0.55f),
                              area.getX(), area.getY(),
                              active.metalLo.withAlpha (0.85f),
@@ -246,28 +247,28 @@ void SurgeLookAndFeel::paintKnobBall (juce::Graphics& g, juce::Rectangle<float> 
 
 void SurgeLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool hover, bool)
 {
-    // Два разных вида у одного класса ToggleButton:
-    //   • свитч — когда у кнопки есть текст-подпись рядом (панели модулей):
-    //     жёлоб фиксированной ширины и шар, как в TrePan;
-    //   • чекбокс — когда это Radio/Option в группе: кольцо и шар внутри,
-    //     подпись справа от кольца.
-    // Раньше жёлоб растягивался на всю ширину 90 px и чекбокс читался
-    // как две капсулы подряд. Ниже ширина для чекбокса ограничена.
+    // Two different looks for one ToggleButton class:
+    //   • switch — when the button has a caption next to it (module panels):
+    //     a fixed-width slot and a ball, as in TrePan;
+    //   • checkbox — when it is a Radio/Option in a group: a ring with a ball
+    //     inside, the caption to the right of the ring.
+    // The slot used to stretch across all 90 px and the checkbox read as two
+    // capsules in a row. The checkbox width is limited below.
 
     auto bounds = b.getLocalBounds().toFloat();
 
-    // Свитч — компактная кнопка (ширина не больше четырёх высот).
-    // Чекбокс — широкая строка с подписью справа.
+    // A switch is a compact button (width no more than four heights).
+    // A checkbox is a wide row with its caption on the right.
     const bool isSwitch = bounds.getWidth() <= bounds.getHeight() * 4.0f;
 
     if (isSwitch)
     {
-        // Голый свитч без подписи: жёлоб на всю доступную ширину.
+        // A bare switch without a caption: the slot takes the full width.
         drawSwitch (g, bounds, b.getToggleState(), hover, b);
         return;
     }
 
-    // Чекбокс: кольцо + шар слева, подпись справа.
+    // Checkbox: a ring with a ball on the left, the caption on the right.
     const float side = juce::jmin (bounds.getHeight() - 2.0f, 16.0f);
     auto ring = juce::Rectangle<float> (side, side).withCentre (
         {bounds.getX() + side * 0.5f + 1.0f, bounds.getCentreY()});
@@ -297,8 +298,8 @@ void SurgeLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& 
 void SurgeLookAndFeel::drawSwitch (juce::Graphics& g, juce::Rectangle<float> area,
                                    bool on, bool hover, const juce::ToggleButton& b) const
 {
-    // Дословно из TrePan: углублённый жёлоб, металлический «качающийся»
-    // кругляш и тусклая латунная точка на зажжённой стороне.
+    // Verbatim from TrePan: a sunken slot, a metal "rocking" ball and a dim
+    // brass dot on the lit side.
     area = area.reduced (0.5f);
     const float h = area.getHeight();
     const float r = h * 0.5f;
@@ -311,7 +312,7 @@ void SurgeLookAndFeel::drawSwitch (juce::Graphics& g, juce::Rectangle<float> are
     g.drawRoundedRectangle (area, r, 1.0f);
     if (lightTheme)
     {
-        // Внутренняя тень: на белом жёлоб без неё выглядит наклейкой.
+        // An inner shadow: on white, the slot looks like a sticker without it.
         g.setColour (active.metalLo.withAlpha (hover ? 0.18f : 0.10f));
         g.drawRoundedRectangle (area.reduced (1.0f, 2.0f), r - 1.0f, 1.0f);
     }
@@ -342,7 +343,7 @@ void SurgeLookAndFeel::drawTickBox (juce::Graphics& g, juce::Component& c,
                                     bool ticked, bool enabled,
                                     bool hover, bool down)
 {
-    // Вызывается только из V4-пути (CheckBox и подобные): кольцо с шаром.
+    // Called only from the V4 path (CheckBox and the like): a ring with a ball.
     juce::ignoreUnused (down, enabled, c);
     if (w <= 0.0f || h <= 0.0f) return;
 
@@ -417,8 +418,8 @@ void SurgeLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w,
     g.setColour (active.textDim.withAlpha (0.85f));
     g.drawRoundedRectangle (track.reduced (0.5f), trackH * 0.5f, 1.0f);
 
-    // Заполненная часть — латунь из палитры (grip), а не trem: жёлтый
-    // акцент модуля на нейтральном ползунке читался как чужой цвет.
+    // The filled part is the palette's brass (grip), not trem: the module's
+    // yellow accent read as a foreign colour on a neutral slider.
     if (pos > track.getX() + 0.5f)
     {
         auto filled = vertical ? track.withTop (pos) : track.withRight (pos);
@@ -426,7 +427,7 @@ void SurgeLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w,
         g.fillRoundedRectangle (filled, trackH * 0.5f);
     }
 
-    // Ручка слайдера — тот же кругляш, что в свитче и чекбоксе.
+    // The slider handle is the same ball as in the switch and the checkbox.
     const float d = juce::jmax (12.0f, juce::jmin (area.getHeight() - 4.0f, 16.0f));
     const auto centre = vertical ? juce::Point<float> (area.getCentreX(), pos)
                                  : juce::Point<float> (pos, track.getCentreY());
@@ -436,11 +437,11 @@ void SurgeLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w,
 
 juce::Rectangle<float> SurgeLookAndFeel::buttonPlate (const juce::Button& b)
 {
-    // Одинаковый отступ по обеим осям: reduced(3, 2) давал 22x24, и
-    // «квадратные» кнопки шапки были на два пикселя выше, чем шире.
-    // Принудительный квадрат здесь НЕЛЬЗЯ: через buttonPlate рисуются и
-    // широкие кнопки («Pick colour…», STATE) — они обрезались до квадрата
-    // и текст пропадал. Квадратность даёт сам размер компонента (28x28).
+    // The same inset on both axes: reduced(3, 2) gave 22x24, and the "square"
+    // header buttons were two pixels taller than wide. Forcing a square here is
+    // NOT allowed: buttonPlate also paints wide buttons ("Pick colour…",
+    // STATE) — they were cropped to a square and the text vanished. Squareness
+    // comes from the component size itself (28x28).
     return b.getLocalBounds().toFloat().reduced (3.0f);
 }
 
@@ -449,10 +450,10 @@ void SurgeLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b,
 {
     auto r = buttonPlate (b);
 
-    // Плоская плитка. Градиент с внутренним свечением делал кнопку
-    // литой и тяжёлой: на 28 px она читалась как плашка, а не как значок.
-    // Ровная заливка + одна светлая линия по верхней кромке + тонкая
-    // рамка дают «фрезерованную» кнопку и не спорят с глифом.
+    // A flat plate. A gradient with an inner glow made the button cast and
+    // heavy: at 28 px it read as a slab rather than an icon. A flat fill, one
+    // light line along the top edge and a thin frame give a "milled" button and
+    // do not fight the glyph.
     const float radius = 5.0f;
     auto face = active.btn;
     if (down)       face = face.darker (0.16f);
@@ -465,8 +466,8 @@ void SurgeLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b,
     g.drawHorizontalLine (juce::roundToInt (r.getY() + 1.0f),
                           r.getX() + radius, r.getRight() - radius);
 
-    // Край светлее чистого stroke: на тёмной плите тонкая рамка терялась,
-    // и кнопка с мелким глифом (кубик) читалась как пустое пятно.
+    // The edge is lighter than a plain stroke: on a dark plate a thin frame got
+    // lost, and a button with a small glyph (the dice) read as an empty spot.
     g.setColour (active.stroke.interpolatedWith (active.metalHi, 0.55f));
     g.drawRoundedRectangle (r, radius, 1.0f);
 }
@@ -474,16 +475,17 @@ void SurgeLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b,
 void SurgeLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b,
                                        bool, bool)
 {
-    // Текст Sin округлён в плитку кнопки и центрируется в ней, а не в целых
-    // границах компонента: иначе квадратная кнопка шапки читается криво.
+    // The text is rounded into the button plate and centred in it rather than
+    // in the whole component bounds: otherwise a square header button reads
+    // crooked.
     auto area = b.getLocalBounds().toFloat();
     auto plate = buttonPlate (b);
     const auto text = b.getButtonText();
 
-    // Односимвольная кнопка (↺ ↶ ↷ ?) — глиф, а не слово: кегль ведём от
-    // плитки почти на всю её высоту, чтобы символы читались вровень с
-    // шестерёнкой (она занимает 0.66 плитки). Многосимвольный текст
-    // остаётся обычным и подгоняется по ширине.
+    // A single-character button (↺ ↶ ↷ ?) is a glyph, not a word: the size is
+    // taken from the plate almost to its full height, so the symbols read level
+    // with the gear (which occupies 0.66 of the plate). Multi-character text
+    // stays ordinary and is fitted to the width.
     const bool glyph = text.length() == 1
                        && ! juce::CharacterFunctions::isLetterOrDigit (text[0]);
 
@@ -492,9 +494,9 @@ void SurgeLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b,
 
     if (glyph)
     {
-        // Глиф занимает 0.62 плитки, а не 0.92: при 0.92 символ упирался
-        // в рамку и кнопка выглядела забитой. 0.62 оставляет воздух,
-        // который и делает кнопку значком.
+        // The glyph takes 0.62 of the plate, not 0.92: at 0.92 the character hit
+        // the frame and the button looked stuffed. 0.62 leaves the air that makes
+        // a button an icon.
         g.setFont (active.font ("body",
                                 juce::jlimit (11.0f, 22.0f, (float) plate.getHeight() * 0.62f),
                                 true));
@@ -512,7 +514,7 @@ void SurgeLookAndFeel::drawProgressBar (juce::Graphics& g, juce::ProgressBar& ba
                                         int width, int height, double progress,
                                         const juce::String& textToShow)
 {
-    // Жёлоб как у дорожки слайдера: тёмное гнездо на 1 px рамки stroke.
+    // The slot matches the slider track: a dark nest with a 1 px stroke frame.
     auto bounds = juce::Rectangle<float> (0.0f, 0.0f, (float) width, (float) height).reduced (0.5f);
     const float radius = (float) height * 0.5f;
 
@@ -521,8 +523,8 @@ void SurgeLookAndFeel::drawProgressBar (juce::Graphics& g, juce::ProgressBar& ba
     g.setColour (active.stroke);
     g.drawRoundedRectangle (bounds, radius, 1.0f);
 
-    // Заполнение — латунь grip, как заполненная часть слайдера. Никакого
-    // системного синего: цвет берём из палитры, а не из дефолтов V4.
+    // The fill is the palette's brass (grip), like the filled part of a slider.
+    // No system blue: the colour comes from the palette, not from V4 defaults.
     if (progress > 0.0 && progress <= 1.0)
     {
         auto fill = bounds.reduced (1.0f);
@@ -544,7 +546,7 @@ void SurgeLookAndFeel::drawProgressBar (juce::Graphics& g, juce::ProgressBar& ba
 void SurgeLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox& box)
 {
     auto r = juce::Rectangle<float> (0, 0, (float) width, (float) height).reduced (0.5f);
-    // Светлая тема: поле светлое, иначе «Init» терялся на серой плашке.
+    // A light theme: the field is light, otherwise "Init" was lost on a grey plate.
     g.setColour (lightTheme ? active.panelHi : active.metalLo.withAlpha (0.55f));
     g.fillRoundedRectangle (r, 3.0f);
     g.setColour (active.stroke.brighter (box.hasKeyboardFocus (false) ? 0.35f : 0.10f));
@@ -556,14 +558,14 @@ void SurgeLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height, b
     g.fillPath (tri);
 }
 
-// Все шрифты интерфейса идут через токены темы: семейство и множитель
-// кегля задаются в theme.json, поэтому почерк меняется без пересборки.
+// Every interface font goes through the theme tokens: family and size
+// multiplier are set in theme.json, so the handwriting changes without a rebuild.
 juce::Font SurgeLookAndFeel::getLabelFont (juce::Label& label)
 {
-    // ВАЖНО: отдаём шрифт самого Label. Раньше здесь возвращался
-    // фиксированный body/13, и JUCE рисовал все подписи этим кеглем,
-    // игнорируя setFont — из-за этого название в About не могло стать
-    // крупным, сколько бы его ни задавали.
+    // IMPORTANT: return the Label's own font. A fixed body/13 used to be
+    // returned here and JUCE drew every caption at that size, ignoring
+    // setFont — which is why the name in About could not become large no matter
+    // what it was set to.
     return label.getFont();
 }
 juce::Font SurgeLookAndFeel::getComboBoxFont (juce::ComboBox&) { return active.font ("body", 13.0f); }
@@ -571,8 +573,8 @@ juce::Font SurgeLookAndFeel::getPopupMenuFont()                { return active.f
 
 juce::Font SurgeLookAndFeel::getTextButtonFont (juce::TextButton&, int height)
 {
-    // Текстовая кнопка: кегль от высоты плитки. Крупные глифы шапки
-    // считает drawButtonText отдельно — здесь слово не должно раздуваться.
+    // A text button: the size comes from the plate height. Large header glyphs
+    // are measured separately in drawButtonText — a word must not swell here.
     const auto size = juce::jlimit (13.0f, 22.0f, (float) height * 0.5f);
     return active.font ("body", size, true);
 }
