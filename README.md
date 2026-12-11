@@ -1,5 +1,11 @@
 # SurgeUI — a UI library for JUCE plugins
 
+> **Work in progress.** SurgeUI is a personal library, written for my own
+> plugins. It is still being designed and changes shape as those plugins need
+> it: the API is not frozen, themes and components are added or reworked, and
+> stability is not something to expect yet. If you use it, pin the versions
+> you depend on and expect to adapt the code.
+
 Shared interface library: input handling, parameter binding, value formatting,
 layout, theme, state, animations and a standalone demo.
 

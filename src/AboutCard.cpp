@@ -200,8 +200,14 @@ void AboutCard::layoutContent (juce::Rectangle<int> area)
     {
         const int headH = juce::jmax (84, (int) title.getFont().getHeight() + 18);
         auto head = area.removeFromTop (headH);
-        logoArea = head.removeFromLeft (headH).reduced (2);
-        head.removeFromLeft (10);
+
+        // The mark is the same size as in the header, not the height of the
+        // row: a 84 px plate next to a 46 px one in the title bar read as a
+        // different logo. One formula, taken from SurgeHeader.
+        const int side = juce::jlimit (28, 48,
+                                       juce::roundToInt (HIG::titleHeight * 0.52f));
+        logoArea = head.removeFromLeft (side).withSizeKeepingCentre (side, side);
+        head.removeFromLeft (6);
         title.setVisible (true);
         title.setBounds (head);
         area.removeFromTop (10);
