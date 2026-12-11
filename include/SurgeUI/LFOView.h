@@ -21,6 +21,7 @@ class LFOView final : public juce::Component,
 {
 public:
     LFOView();
+    ~LFOView();
 
     struct Live
     {

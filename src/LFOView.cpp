@@ -19,6 +19,11 @@ LFOView::LFOView()
     ThemeManager::get().add (this);
 }
 
+LFOView::~LFOView()
+{
+    ThemeManager::get().remove (this);
+}
+
 float LFOView::shapeValue (int wave, float t) noexcept
 {
     switch (wave)
