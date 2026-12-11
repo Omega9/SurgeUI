@@ -19,8 +19,8 @@
 #include <SurgeUI/ABCompare.h>
 
 // --- dev-only launch flags -------------------------------------------------
-// Ключи собираются ТОЛЬКО когда включён SURGEUI_DEV_TOOLS (опция CMake).
-// В release их нет вовсе: код под #if, а не проверка в рантайме.
+// The flags are built ONLY when SURGEUI_DEV_TOOLS is on (a CMake option).
+// In a release they do not exist at all: #if code, not a runtime check.
 namespace dev
 {
 #if SURGEUI_DEV_TOOLS
@@ -131,8 +131,8 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// Плашки демо = подклассы CardOverlay. Фраза, кадрирование и клик по карточке
-// живут в базовом классе, здесь только содержимое.
+// The demo's plates are CardOverlay subclasses. Wording, framing and click
+// handling live in the base class; only the contents are here.
 // ---------------------------------------------------------------------------
 class HelpCard : public CardOverlay
 {
@@ -176,14 +176,14 @@ private:
     juce::Label title, body;
 };
 
-// AboutCard теперь живёт в библиотеке (SurgeUI/AboutCard.h): один класс
-// на все плагины, версия и фреймворк читаются из сборки, а дополнительные
-// строки/ссылки/кнопки добавляются через addLine/addLink/addAction.
-// Демо только заполняет идентичность.
+// AboutCard now lives in the library (SurgeUI/AboutCard.h): one class for every
+// plugin, version and framework are read from the build, and extra
+// lines/links/buttons are added through addLine/addLink/addAction. The demo only
+// fills in the identity.
 
 // ---------------------------------------------------------------------------
-// ThemeSwatchStrip — палитра темы живыми образцами: вместо произвольного
-// спектра ColourSelector, который приносил в интерфейс чужие цвета.
+// ThemeSwatchStrip — the theme palette as live swatches, instead of the
+// arbitrary ColourSelector spectrum that brought foreign colours into the UI.
 // ---------------------------------------------------------------------------
 class ThemeSwatchStrip : public juce::Component, public ThemeAware
 {
@@ -224,15 +224,15 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// SettingsCard — окно настроек на той же почве, что About/Help.
-// Плагин добавляет сюда свои секции; демо показывает выбор темы.
+// SettingsCard — a settings window on the same footing as About/Help.
+// A plugin adds its own sections here; the demo shows the theme choice.
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// ControlsPage — «все элементы», страница внутри Settings.
-// Вкладки, ползунки, выбор из списка, поле ввода, многострочное поле,
-// лист с прокруткой, цвет, раскрывающееся дерево, строка поиска, меню,
-// индикаторы и группы. Нужна, чтобы оценить вид контролов в текущей теме.
+// ControlsPage — "every element", a page inside Settings.
+// Tabs, sliders, a list choice, a text field, a multi-line field, a scrolling
+// list, colour, an expanding tree, a search line, menus, indicators and groups.
+// It exists to judge how controls look in the current theme.
 // ---------------------------------------------------------------------------
 class ControlsPage : public juce::Component,
                     private juce::ListBoxModel,
@@ -251,14 +251,14 @@ public:
         tabs->addTab ("VALUES", ThemeManager::get().getTheme().panel, valuesPage = new juce::Component(), true);
         tabs->addTab ("CONTROLS", ThemeManager::get().getTheme().panel, controlsPage = new juce::Component(), true);
 
-        // Важно: ControlsPage в этот момент ЕЩЁ НЕ добавлена в окно, поэтому
-        // getLookAndFeel() по цепочке родителей не находит SurgeLookAndFeel и
-        // возвращает глобальный дефолтный LookAndFeel_V4. Именно поэтому
-        // слайдеры и прогресс были системно-синими, а смена темы до них не
-        // доходила: они рисовались не нашим LookAndFeel.
-        // Указываем его явно, когда страницы получат владельца.
-        setPageLookAndFeel (nullptr);   // до добавления в окно ничего не ставим
-        // Акцент модуля на активной вкладке: латунь / сталь / медь.
+        // Important: at this point ControlsPage is NOT yet added to the window,
+        // so getLookAndFeel() walks the parents, finds no SurgeLookAndFeel and
+        // returns the global default LookAndFeel_V4. That is exactly why sliders
+        // and progress bars were system blue and a theme change never reached
+        // them: they were not drawn by our LookAndFeel. It is set explicitly once
+        // the pages have an owner.
+        setPageLookAndFeel (nullptr);   // nothing is set before the window is there
+        // The module accent on the active tab: brass / steel / copper.
         tabs->setTabAccentIndex (0, 0);
         tabs->setTabAccentIndex (1, 1);
         tabs->setTabAccentIndex (2, 2);
@@ -270,8 +270,8 @@ public:
         styleLabel.setInterceptsMouseClicks (false, false);
         stylePage->addAndMakeVisible (styleLabel);
 
-        // Цветовой спектр стандартного ColourSelector — радуга вне палитры.
-        // Вместо него пара цветовых образцов темы: кнопка выбора и вывод.
+        // The stock ColourSelector spectrum is a rainbow outside the palette.
+        // Instead there is a pair of theme colour samples: a pick button and an output.
         rgbButton = new juce::TextButton ("Pick colour...");
         rgbButton->onClick = [this]
         {
@@ -293,7 +293,7 @@ public:
         };
         stylePage->addAndMakeVisible (rgbButton);
 
-        // Палитра темы: живые образцы вместо произвольного спектра.
+        // The theme palette: live swatches instead of an arbitrary spectrum.
         paletteStrip = new ThemeSwatchStrip();
         stylePage->addAndMakeVisible (paletteStrip);
 
@@ -382,8 +382,8 @@ public:
         theme = t;
         if (tabs != nullptr) tabs->juce::TabbedComponent::setColour (juce::TabbedComponent::backgroundColourId, t.panel);
 
-        // Цвета ставились один раз при создании, из темы того момента: после
-        // переключения список оставался тёмным, а текст в нём — серым.
+        // Colours were set once at construction from the theme of that moment:
+        // after a switch the list stayed dark and its text grey.
         if (list != nullptr)
         {
             list->setColour (juce::ListBox::backgroundColourId, t.glass);
@@ -398,14 +398,14 @@ public:
         repaint();
     }
 
-    /** Dev-ключ --tab: 0 STYLE, 1 VALUES, 2 CONTROLS. */
+    /** Dev flag --tab: 0 STYLE, 1 VALUES, 2 CONTROLS. */
     void selectTabIndex (int i)
     {
         if (tabs != nullptr) tabs->setCurrentTabIndex (juce::jlimit (0, 2, i));
     }
 
-    /** Ставит страницам вкладок LookAndFeel окна. Вызывается редактором
-        после addAndMakeVisible(controlsPanel), когда родитель уже есть. */
+    /** Gives the tab pages the window's LookAndFeel. Called by the editor after
+        addAndMakeVisible(controlsPanel), once a parent exists. */
     void setPageLookAndFeel (juce::LookAndFeel* lf)
     {
         if (stylePage)    stylePage->setLookAndFeel (lf);
@@ -421,8 +421,8 @@ public:
 
         if (stylePage != nullptr)
         {
-            // STYLE показывает мало, поэтому высоким его держать незачем:
-            // содержимое идёт двумя колонками и занимает верх страницы.
+            // STYLE shows little, so there is no reason to keep it tall: the
+            // contents run in two columns and take the top of the page.
             auto p = stylePage->getLocalBounds().reduced (12);
             styleLabel.setBounds (p.removeFromTop (18));
             p.removeFromTop (4);
@@ -516,8 +516,8 @@ private:
 class SettingsCard : public CardOverlay
 {
 public:
-    /** Пересобирает список тем. Вызывается при каждом открытии: тема могла
-        появиться на диске уже после старта. */
+    /** Rebuilds the theme list. Called on every open: a theme may have appeared
+        on disk after the start. */
     void refreshThemeList() { rebuildThemeList(); }
 
     SettingsCard() : CardOverlay ("Settings")
@@ -538,9 +538,9 @@ public:
         themeBox->setName ("card.Settings.themeBox");
         addAndMakeVisible (themeBox);
         rebuildThemeList();
-        // Берём тему по ИНДЕКСУ ПУНКТА, а не getSelectedItemIndex():
-        // после первого переключения onChange молчал, потому что индекс
-        // считался по уже очищенному/пересобранному списку.
+        // The theme is taken by the ITEM INDEX, not getSelectedItemIndex():
+        // after the first switch onChange went silent because the index was
+        // computed from a list that had already been cleared and rebuilt.
         themeBox->onChange = [this]
         {
             const auto id = themeBox->getSelectedId();
@@ -556,7 +556,7 @@ public:
             juce::Logger::writeToLog ("theme -> " + chosen);
             ThemeManager::get().setThemeByName (chosen);
 
-            // Перерисовываем целиком: часть контролов кэширует цвета сама.
+            // Repaint everything: some controls cache their colours.
             if (auto* top = getTopLevelComponent())
             {
                 top->sendLookAndFeelChange();
@@ -603,14 +603,14 @@ public:
         addAndMakeVisible (hint);
     }
 
-    /** Список тем собирается из каталогов: default + всё, что найдено
-        в themesRoot(). Порядок и имена — как на диске. */
+    /** The theme list is gathered from directories: default plus everything
+        found in themesRoot(). Order and names follow the disk. */
     void rebuildThemeList()
     {
         const auto current = ThemeManager::get().getTheme().name;
         themeBox->clear (juce::dontSendNotification);
 
-        // Перечитываем каталоги: тема могла появиться или измениться.
+        // Re-read the directories: a theme may have appeared or changed.
         ThemeManager::get().rescan();
         const auto& all = ThemeManager::get().getThemes();
         {
@@ -690,14 +690,14 @@ private:
 
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
-// LayoutOverlay — прозрачный слой поверх редактора. В режиме раскладки
-// получает ВСЮ мышь, рисует сетку, двигает и растягивает любые
-// зарегистрированные элементы с квантованием по Grid::cell и по Export
-// отдаёт json. Редактор только включает/выключает слой и передаёт список.
+// LayoutOverlay — a transparent layer over the editor. In layout mode it takes
+// ALL mouse input, paints the grid, moves and resizes any registered element
+// with Grid::cell quantisation, and hands out json on Export. The editor only
+// toggles the layer and passes the list.
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
-// ModuleList — образец списка внутри блока: несколько строк-слотов,
-// выделение по теме. Живая модель у каждого блока своя.
+// ModuleList — a sample list inside a block: a few slot rows, selection from
+// the theme. Each block owns its live model.
 // ---------------------------------------------------------------------------
 class ModuleList : public juce::ListBoxModel
 {
@@ -721,7 +721,7 @@ private:
 // ---------------------------------------------------------------------------
 // Demo editor
 // ---------------------------------------------------------------------------
-/** Тексты шапки. Одно место для всех окон и плагинов на этой библиотеке. */
+/** Header strings. One place for every window and plugin on this library. */
 static constexpr const char* kAppTitle = "SurgeUI";
 static constexpr const char* kAppSubtitle = "Demo application";
 
@@ -736,7 +736,7 @@ public:
         setLookAndFeel (&lnf);
         ThemeManager::get().add (this);
 
-        // Настройки: шестерёнка открывает окно SettingsCard, как About/Help.
+        // Settings: the gear opens the SettingsCard window, like About/Help.
         settingsButton = new SettingsButton(); addAndMakeVisible (settingsButton);
         settingsButton->onClick = [this]
         {
@@ -750,23 +750,23 @@ public:
         settingsCard = new SettingsCard(); addChildComponent (settingsCard);
         cards.add (*settingsCard);
 
-        // Панель со всеми контролами — часть главного окна, а не плашки.
+        // The panel with every control is part of the main window, not a plate.
         controlsPanel = new ControlsPage();
         addAndMakeVisible (controlsPanel);
-        // Теперь у панели есть родитель, а у него — SurgeLookAndFeel окна.
-        // Только сейчас страницы вкладок можно на него перевести: раньше
-        // getLookAndFeel() поднимался по пустой цепочке и отдавал дефолтный
-        // LookAndFeel_V4, из-за чего слайдеры и прогресс были системными.
+        // Now the panel has a parent, and the parent has the window's
+        // SurgeLookAndFeel. Only now can the tab pages be moved onto it: before,
+        // getLookAndFeel() walked an empty chain and returned the default
+        // LookAndFeel_V4, which is why sliders and progress bars were system-drawn.
         controlsPanel->setPageLookAndFeel (&lnf);
 
         helpButton = new juce::TextButton ("?"); addAndMakeVisible (helpButton);
         helpButton->setTooltip ("Help: gestures and controls");
         helpButton->onClick = [this] { toggleHelp(); };
-        // Кнопка ? поднимается выше заголовка: клик по ней не должен
-        // одновременно попадать в titleArea и закрывать только что открытую плашку.
+        // The ? button is raised above the title so a click on it does not also
+        // land in titleArea and close the plate it has just opened.
         helpButton->setAlwaysOnTop (false);
-        // Идентичность — единственное, что заполняет демо. Версия и
-        // фреймворк подставляются из сборки, расширения — через API.
+        // Identity is the only thing the demo fills in. Version and framework
+        // come from the build, extensions through the API.
         surge::AboutCard::Info aboutInfo;
         aboutInfo.name        = "SurgeUI";
         aboutInfo.tagline     = "A shared UI library for SurgeUI plugins.";
@@ -774,8 +774,8 @@ public:
         aboutInfo.website     = "https://omega9.web.app";
         aboutInfo.websiteLabel = "omega9.web.app";
 
-        // Пресеты создаются до плашек: полоса стоит в шапке и переживает
-        // открытие/закрытие карточек.
+        // Presets are created before the plates: the strip sits in the header and
+        // survives cards opening and closing.
         presets = std::make_unique<surge::PresetManager> (proc.apvts, "SurgeUIDemo");
         {
             std::vector<surge::PresetTemplate> factory;
@@ -789,17 +789,17 @@ public:
         presetBar->setShowSaveExport (false);
         addAndMakeVisible (*presetBar);
 
-        // Клик по ИМЕНИ открывает плашку, где есть сохранение и экспорт.
-        // Сам список открывается только стрелкой комбобокса — так же, как
-        // в Autophony, иначе «нажал на имя — ничего» снова повторится.
+        // A click on the NAME opens the plate that holds save and export. The
+        // list itself opens only from the combo box arrow — the same as in
+        // Autophony, otherwise "clicked the name, nothing happened" returns.
         presetBar->onNameClicked = [this] { showPresetCard(); };
 
         presetCard = std::make_unique<surge::PresetCard> (*presets);
         addChildComponent (*presetCard);
 
-        // Регистрируем в менеджере плашек и СРАЗУ скрываем: addChildComponent
-        // оставляет компонент видимым, и карточка висела поверх окна с
-        // самого запуска.
+        // Register it with the plate manager and hide it AT ONCE:
+        // addChildComponent leaves a component visible, and the card hung over
+        // the window from launch.
         cards.add (*presetCard);
         presetCard->setVisible (false);
         cards.addOpener (*presetBar);
@@ -817,7 +817,7 @@ public:
         };
 
         aboutCard = new AboutCard (aboutInfo);
-        // Диагностика цветов полей (временно).
+        // Field colour diagnostics (temporary).
         if (dev::has ("--color-debug"))
             juce::Timer::callAfterDelay (900, [safe = juce::Component::SafePointer<DemoEditor> (this)]
             {
@@ -831,21 +831,21 @@ public:
                     + " hl=" + te->findColour (juce::TextEditor::highlightColourId).toDisplayString (true));
             });
 
-        // Dev-ключ --theme=Clinical выбирает тему на старте.
+        // Dev flag --theme=Clinical picks the theme at start.
         if (const auto themeName = dev::value ("--theme"); themeName.isNotEmpty())
             juce::Timer::callAfterDelay (600, [themeName]
             {
                 ThemeManager::get().setThemeByName (themeName);
             });
 
-        // Dev-ключ --show-settings открывает настройки на старте.
+        // Dev flag --show-settings opens the settings at start.
         if (dev::has ("--show-settings"))
             juce::Timer::callAfterDelay (700, [safe = juce::Component::SafePointer<DemoEditor> (this)]
             {
                 if (safe != nullptr) safe->showSettings();
             });
 
-        // Dev-ключ --tab=values|style|controls выбирает вкладку.
+        // Dev flag --tab=values|style|controls picks the tab.
         if (const auto tab = dev::value ("--tab"); tab.isNotEmpty())
             juce::Timer::callAfterDelay (800, [safe = juce::Component::SafePointer<DemoEditor> (this), tab]
             {
@@ -855,7 +855,7 @@ public:
                 safe->controlsPanel->selectTabIndex (idx);
             });
 
-        // Dev-ключ --show-about открывает плашку на старте.
+        // Dev flag --show-about opens the plate at start.
         if (dev::has ("--show-about"))
             juce::Timer::callAfterDelay (700, [safe = juce::Component::SafePointer<DemoEditor> (this)]
             {
@@ -869,8 +869,8 @@ public:
         cards.addOpener (*settingsButton);
         if (helpButton != nullptr) cards.addOpener (*helpButton);
 
-        // Единая точка сброса подсветки: шестерёнка светится, пока её плашка
-        // открыта, и гаснет при любом закрытии — включая Esc и клик вне.
+        // One place to reset the highlight: the gear glows while its plate is
+        // open and goes dark on any close — Esc and outside clicks included.
         cards.onVisibilityChanged = [this] (bool anyOpen)
         {
             if (settingsButton != nullptr)
@@ -888,9 +888,9 @@ public:
             for (int k = 0; k < 4; ++k)
             {
                 auto* knob = g.knobs[k] = new AnimatedKnob();
-                // Один банк кнобов: таймер, раскладка и экспорт читают этот
-                // список, поэтому ручку нельзя завести в одном месте и
-                // забыть в двух других.
+                // One knob bank: the timer, the layout and the export read this
+                // list, so a knob cannot be added in one place and forgotten in
+                // the other two.
                 knobs.adopt (*knob, juce::StringArray { "Depth", "Rate", "Phase", "Width" }[k]
                                        + "." + juce::String (m));
                 knob->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
@@ -911,11 +911,11 @@ public:
             }
             g.onSwitch = &panel->getToggleButton();
             auto* combo = g.shape = new juce::ComboBox();
-            // пункты добавляет только ParameterBinder::attach(ComboBox, items)
+            // the items are added only by ParameterBinder::attach(ComboBox, items)
             panel->addAndMakeVisible (combo);
 
-            // Список строк и горизонтальный слайдер — образцы контролов
-            // внутри блока для страницы «все элементы» и галереи.
+            // The string list and the horizontal slider are sample controls
+            // inside a block, for the "every element" page and the gallery.
             auto* lst = g.list = new juce::ListBox();
             g.listModel = new ModuleList (m);
             lst->setModel (g.listModel);
@@ -955,16 +955,16 @@ public:
         addAndMakeVisible (eqLabel = new juce::Label ({}, "EQ"));
         eqLabel->setFont (juce::Font (juce::FontOptions (10.0f)));
 
-        // Выбор гармоники фидбэка: радио-шкала с четырьмя состояниями.
-        // Демо крутит состояния по кнопке, поэтому в плагин ничего не течёт.
+        // The feedback harmonic choice: a receiver scale with four states.
+        // The demo cycles the states from a button, so nothing leaks into a plugin.
         dial = new HarmonicDial();
         dial->setNumHarmonics (8);
         dial->setHarmonic (3, juce::dontSendNotification);
-        dial->setFundamental (98.0);          // G2 как у чистой гитары
+        dial->setFundamental (98.0);          // G2, as on a clean guitar
         dial->setTooltip ("Click, drag or scroll to pick the harmonic; right-click passes the drag through");
 
-        // Dev-ключ --dial-state=frozen|off|sing|idle задаёт состояние шкалы,
-        // чтобы проверить знак паузы снимком. В release ключа нет.
+        // Dev flag --dial-state=frozen|off|sing|idle sets the scale state so the
+        // pause marker can be checked in a screenshot. No such flag in a release.
         {
             const auto st = dev::value ("--dial-state");
             if (st == "frozen")      dial->setState (HarmonicDial::State::Frozen);
@@ -994,18 +994,17 @@ public:
         }
         syncSwitch = new juce::ToggleButton ("SYNC"); addAndMakeVisible (syncSwitch);
         syncSwitch->setTitle ("Sync to host tempo");
-        // Шапка: символы вместо надписей — ↺ (U+21BA), ↶ (U+21B6), ↷ (U+21B7).
-        // Юникод-коды, а не литералы: исходник остаётся чистым ASCII.
+        // Header: symbols instead of captions — ↺ (U+21BA), ↶ (U+21B6), ↷ (U+21B7).
+        // Unicode code points rather than literals: the source stays pure ASCII.
         resetButton = new juce::TextButton (juce::CharPointer_UTF8 ("\xe2\x86\xba"));
         resetButton->setTitle ("Reset all parameters");
         resetButton->setTooltip ("Reset all parameters to their defaults"); addAndMakeVisible (resetButton);
         resetButton->onClick = [this] { resetAll(); updateUndoState(); };
-        // Обычные иконки отмены/повтора: изогнутая стрелка над дугой (↶ / ↷),
-        // а не прямые стрелки, которые читаются как «в лево / в право».
-        // UNDO и REDO — одна плитка с двумя половинами. Порядок задаёт
-        // компонент: левая половина всегда UNDO, правая всегда REDO.
-        // Раньше это были две кнопки, и раскладка справа налево ставила
-        // их в обратном порядке при каждом пересчёте шапки.
+        // The usual undo/redo icons: a curved arrow over an arc (↶ / ↷), not
+        // straight arrows that read as "left / right". UNDO and REDO are one
+        // plate with two halves. The component sets the order: the left half is
+        // always UNDO, the right always REDO. They used to be two buttons, and a
+        // right-to-left layout put them in reverse on every header recompute.
         undoRedo = new SplitButton (juce::CharPointer_UTF8 ("\xe2\x86\xb6"),
                                     juce::CharPointer_UTF8 ("\xe2\x86\xb7"));
         undoRedo->setTitle ("Undo / Redo");
@@ -1029,9 +1028,9 @@ public:
         abButton->setTooltip ("A>B: click A or B to pick a slot; the arrow copies the active slot into the other one");
         randomButton = new DiceButton(); addAndMakeVisible (randomButton);
 
-        // Dev-ключи для проверки действий без мыши:
-        //   --ab-slot=A|B  — выбрать слот
-        //   --ab-copy      — нажать стрелку копирования (то же, что клик)
+        // Dev flags to check actions without a mouse:
+        //   --ab-slot=A|B  — pick a slot
+        //   --ab-copy      — press the copy arrow (the same as a click)
         if (dev::value ("--ab-slot") == "B" || dev::has ("--ab-copy"))
             juce::Timer::callAfterDelay (600, [safe = juce::Component::SafePointer<DemoEditor> (this)]
             {
@@ -1048,16 +1047,14 @@ public:
             });
         randomButton->onClick = [this] { randomize(); };
 
-        // Проверка упаковки шапки: переменная окружения прячет DICE и AB,
-        // код кнопок остаётся рабочим. Сургейные плагины с другим набором
-        // кнопок скрыли бы их так же — компонент есть, в шапке его нет.
-        // Проверка упаковки шапки при разном наборе кнопок. Код кнопок
-        // остаётся рабочим, компоненты просто не видны в шапке — так же,
-        // как в плагине, где такого действия нет.
-        //   dice       — скрыть только DICE
-        //   ab         — скрыть только AB
-        //   both / 1   — скрыть обе (прежнее поведение)
-        //   0 / пусто  — полная шапка
+        // Header packing check: an environment variable hides DICE and AB while
+        // the button code stays working. SurgeUI plugins with a different button
+        // set would hide them the same way — the component exists, the header
+        // does not show it.
+        //   dice       — hide DICE only
+        //   ab         — hide AB only
+        //   both / 1   — hide both (the previous behaviour)
+        //   0 / empty  — the full header
         const auto headerVariant = dev::value ("--header-minimal");
         const bool hideDice = headerVariant == "1" || headerVariant == "both" || headerVariant == "dice";
         const bool hideAb   = headerVariant == "1" || headerVariant == "both" || headerVariant == "ab";
@@ -1084,7 +1081,7 @@ public:
                 auto* b = new ParameterBinder (proc.apvts, juce::String (mods[m]) + ids[k]);
                 b->attach (*g.knobs[k], k == 1 ? ValueFormat::hertz() : ValueFormat::percent());
                 binders.add (b);
-                // Подпись под ручкой — имя параметра, значение показывает тултип.
+                // The caption under a knob is the parameter name; the tooltip shows the value.
                 auto* kk = g.knobs[k];
                 auto* bptr = b;
                 b->onValueChanged = [kk, bptr] (double v)
@@ -1095,8 +1092,8 @@ public:
             auto* sb = new ParameterBinder (proc.apvts, juce::String (mods[m]) + "On");
             sb->attach (*g.onSwitch);
             binders.add (sb);
-            // Как в TrePan: жесты делает сам attachment, панель только
-            // перерисовывает полосу, когда состояние параметра меняется.
+            // As in TrePan: the attachment owns the gestures, the panel only
+            // repaints the strip when the parameter state changes.
             auto* panelPtr = g.panel;
             g.panel->onEnabledChanged = [panelPtr] (bool) { panelPtr->repaint(); };
             auto* cb = new ParameterBinder (proc.apvts, "shape");
@@ -1143,8 +1140,8 @@ public:
         {
             layout.setFile (f);
             layoutFileLoaded = layout.load();
-            // Все узлы файла — в модель. Дети пишутся после родителей:
-            // модель обрезает ребёнка по ещё не добавленному родителю.
+            // Every node of the file goes into the model. Children are written
+            // after parents: the model clips a child by a parent not yet added.
             for (int pass = 0; pass < 2; ++pass)
                 for (const auto& it : layout.items())
                 {
@@ -1159,10 +1156,10 @@ public:
                     model.set (n);
                 }
 
-            // Файл с одной шапкой (или вообще без блоков) не описывает
-            // окно: тогда видна только шапка, а сцена, панели, EQ и
-            // клавиатура не создаются вовсе. Такой файл игнорируем и
-            // строим раскладку по умолчанию.
+            // A file with a header only (or no blocks at all) does not describe
+            // the window: then only the header is visible while the stage,
+            // panels, EQ and the keyboard are never created. Such a file is
+            // ignored and the default layout is built.
             if (! model.has ("panel.0") || ! model.has ("stage"))
             {
                 juce::Logger::writeToLog ("layout.json incomplete (no stage/panels): using defaults");
@@ -1170,21 +1167,21 @@ public:
                 model.clear();
             }
 
-            // Заголовок — всегда в модели. Файл прошлой версии мог его не
-            // содержать, и titleArea оставался нулевым: paint() рисует в 0x0
-            // и заголовок «исчезает».
+            // The title is always in the model. A file from an older version may
+            // not contain it, and titleArea stayed zero: paint() draws into 0x0
+            // and the title "disappears".
             if (! model.has ("title"))
                 putNode ("title", Defaults::titleArea(), {}, 4, 4);
 
-            // Файл может содержать только блоки (старые версии): тогда
-            // содержимого панели в модели нет. Достраиваем его из блока,
-            // чтобы панель не осталась без ручек и combo.
+            // A file may hold blocks only (older versions): then the panel's
+            // contents are missing from the model. They are rebuilt from the
+            // block so the panel does not end up without its knobs and combo.
             for (int m = 0; m < 3; ++m)
             {
                 const auto key = "panel." + juce::String (m);
                 const auto* block = model.find (key);
                 if (block == nullptr) continue;
-                if (model.has (key + ".knob.0")) continue;   // дети уже есть
+                if (model.has (key + ".knob.0")) continue;   // children already there
                 const auto rect = block->rect;
                 buildPanelContents (m, rect);
             }
@@ -1192,9 +1189,9 @@ public:
             juce::Logger::writeToLog (juce::String (layoutFileLoaded ? "layout.json loaded: "
                                                                      : "layout.json unreadable: ")
                                       + f.getFullPathName());
-            // Раскладка из файла становится рабочей сразу: зоны читаются в
-            // resized() через resolved(), а после создания всех компонентов
-            // нужно один раз перестроить окно, чтобы она встала на место.
+            // The layout from the file takes effect at once: zones are read in
+            // resized() through resolved(), and once every component exists the
+            // window has to be rebuilt once so it settles.
             applyStoredLayoutPending = layoutFileLoaded;
         }
 
@@ -1202,8 +1199,8 @@ public:
         settingsCard->onLayoutSwitch = [this] { toggleLayoutMode(); };
         settingsCard->setLayoutAllowed (true);
 
-        // Секретный вход: три ПКМ подряд по шестерёнке. В dev-сборке есть
-        // ещё и галочка в Settings, release обходится только этим жестом.
+        // The secret way in: three right clicks in a row on the gear. A dev
+        // build also has a checkbox in Settings; a release relies on the gesture.
         if (settingsButton != nullptr)
             settingsButton->onSecretLayoutEntry = [this] { toggleLayoutMode(); };
         settingsCard->onShowControls = [this] { showControls(); };
@@ -1251,7 +1248,7 @@ public:
     }
 
 
-    // --- Режим раскладки (L) -------------------------------------------------
+    // --- Layout mode (L) -----------------------------------------------------
     /** Writes every current rectangle into the store, so Export and the
         alternate layout start from what is on screen, not from a stale file. */
     void captureCurrentLayout()
@@ -1326,20 +1323,21 @@ public:
         // with the window size made blocks overflow and controls spill out of
         // their panels.
         //
-        // Правый/нижний якорь считаем в СИСТЕМЕ МОДЕЛИ, а не окна. Модель
-        // живёт в базе 1840x1056 и целиком умножается на lastScale в
-        // placeFromModel(), поэтому и шапке нужно то же самое: x от края
-        // модели, а не от края окна. С шириной окна шапка уезжала вправо
-        // от тела — отсюда зазор на растянутом окне.
+        // The right/bottom anchor is computed in the MODEL's system, not the
+        // window's. The model lives on a base of 1840x1056 and is scaled by
+        // lastScale in placeFromModel(), so the header needs the same: x from the
+        // model edge, not the window edge. With the window width the header
+        // drifted right of the body — hence the gap on a stretched window.
         if (! layout.has (name)) return fallback;
-        // Ширина — в системе модели, которую теперь тянет scW: правый край
-        // шапки = правый край растянутого тела, зазора до края окна нет.
+        // The width is in the model system, which scW now stretches: the header's
+        // right edge equals the stretched body's right edge, no gap to the window
+        // edge.
         return layout.get (name, fallback, modelExtent().getX(), modelExtent().getY());
     }
 
-    /** Правая и нижняя границы модели в её собственных координатах.
-        Та же величина, по которой считается lastScale (maxX/maxY), поэтому
-        правый якорь шапки и тело оказываются в одной системе. */
+    /** The model's right and bottom bounds in its own coordinates. The same
+        quantity lastScale is computed from (maxX/maxY), so the header's right
+        anchor and the body land in one system. */
     juce::Point<int> modelExtent() const
     {
         int maxX = 0, maxY = 0;
@@ -1379,8 +1377,9 @@ public:
         apply ("stage",  stageArea);
         apply ("eq",     eqArea);
 
-        // Нижние блоки живут у нижней кромки: на растянутом окне они не
-        // должны уезжать в середину, поэтому их ячейки мерятся снизу.
+        // The bottom blocks live at the lower edge: on a stretched window they
+        // must not slide into the middle, so their cells are measured from the
+        // bottom.
         applyBottom ("kb",     kbArea);
         applyBottom ("bottom", bottomArea);
         for (int m = 0; m < 3; ++m)
@@ -1394,9 +1393,9 @@ public:
     }
 
 
-    /** Все контролы видны в главном окне: панель Controls стоит между
-        блоками и EQ. Вызов лишь переводит её на первый план и даёт фокус,
-        чтобы пользователь сразу понял, куда смотреть. */
+    /** Every control is visible in the main window: the Controls panel sits
+        between the blocks and the EQ. This call only brings it to the front and
+        gives it focus, so the user sees where to look. */
     void showControls()
     {
         closeAllCards();
@@ -1435,9 +1434,9 @@ public:
         repaint();
     }
 
-    /** Перенос/растягивание любого элемента: overlay передаёт имя и bounds.
-        Для компонентов — setBounds; для прямоугольников-заглушек (panel.*,
-        stage, bottom, eq, keyboard) — поле; затем repaint. */
+    /** Moving/resizing any element: the overlay passes a name and bounds. For
+        components it is setBounds; for placeholder rectangles (panel.*, stage,
+        bottom, eq, keyboard) it is a member; then a repaint. */
     struct Module
     {
         std::array<AnimatedKnob*, 4> knobs {};
@@ -1451,7 +1450,7 @@ public:
         ModulePanel* panel = nullptr;
     };
 
-    /** Панель по имени "panel.N" (для переноса её содержимого). */
+    /** The panel named "panel.N" (for moving its contents). */
     ModulePanel* findPanelFor (const juce::String& parentName)
     {
         if (! parentName.startsWith ("panel.")) return nullptr;
@@ -1460,8 +1459,8 @@ public:
         return modules[(size_t) i].panel;
     }
 
-    /** Сдвиг содержимого панели: компонент получает local в координатах панели,
-        сдвиг запоминается в panelShift и применяется после ресайза. */
+    /** Shifting a panel's contents: the component gets local coordinates inside
+        the panel, the shift is stored in panelShift and applied after a resize. */
     void movePanelContent (const juce::String& parentName, const juce::String& name,
                            juce::Rectangle<int> local)
     {
@@ -1482,24 +1481,23 @@ public:
         sh += juce::Point<int> (d.x, d.y);
     }
 
-    /** Компонент внутри панели по суффиксу узла: knob.0, label.0, shape… */
-    /** Родитель содержимого: "panel.N" из "panel.N.knob.0".
-        upToLastOccurrenceOf(".") для "panel.0.knob.0" даёт "panel.0.knob" —
-        и разбор вида ломался, поэтому кнобы и подписи не двигались. */
+    /** A component inside a panel by the node suffix: knob.0, label.0, shape… */
+    /** The contents' parent: "panel.N" out of "panel.N.knob.0".
+        upToLastOccurrenceOf(".") on "panel.0.knob.0" gives "panel.0.knob" —
+        the kind parsing broke and knobs and captions did not move. */
     static juce::String panelParentOf (const juce::String& name)
     {
         if (! name.startsWith ("panel.")) return {};
         const int firstDot = name.indexOfChar ('.');
         const int secondDot = name.indexOfChar (firstDot + 1, '.');
-        if (secondDot < 0) return name;                 // это сама панель
+        if (secondDot < 0) return name;                 // the panel itself
         return name.substring (0, secondDot);
     }
 
-    /** Часть имени после "panel.N.": "knob.3", "shape", "level".
-        Раньше здесь стоял fromFirstOccurrenceOf("."), и от "panel.0.knob.3"
-        оставалось "0.knob.3": вид читался как "0", совпадений не было,
-        функция возвращала nullptr — и перетаскивание содержимого молча
-        ничего не делало. */
+    /** The part of the name after "panel.N.": "knob.3", "shape", "level".
+        fromFirstOccurrenceOf(".") used to be here, and "panel.0.knob.3" left
+        "0.knob.3": the kind read as "0", nothing matched, the function
+        returned nullptr — and dragging the contents silently did nothing. */
     static juce::String innerLeaf (const juce::String& parentName, const juce::String& name)
     {
         const auto prefix = parentName + ".";
@@ -1526,60 +1524,61 @@ public:
         return nullptr;
     }
 
-    /** Раскладка по умолчанию: ровная сетка на весь экран.
+    /** The default layout: an even grid across the whole window.
 
-        Шапка, сцена, три блока, панель всех контролов, EQ, клавиатура и
-        нижняя строка делят высоту пропорционально, без пустых полос:
-        демо существует только чтобы показывать компоненты. */
+        Header, stage, three blocks, the all-controls panel, EQ, keyboard and
+        the bottom strip share the height proportionally, with no empty bands:
+        the demo exists only to show the components. */
     void buildDefaultModel()
     {
         model.clear();
         const int W = getWidth();
         const int H = getHeight();
         const int pad = Defaults::headerPadding;   // 24
-        const int gap = 12;                        // между блоками, всюду один
+        const int gap = 12;                        // between blocks, one value everywhere
         const int innerW = W - pad * 2;
 
         putNode ("title", Defaults::titleArea(), {}, 4, 4);
 
-        // --- Композиция сверху вниз -------------------------------------
-        // Каждый блок получает свою полосу, и полосы идут подряд с одним
-        // зазором. Раньше блоки считались независимо (каждый через свой
-        // jmax), и сумма переставала помещаться в окно — отсюда нахлёсты.
+        // --- Composition from the top down --------------------------------
+        // Every block gets its band and the bands follow each other with one
+        // gap. Blocks used to be computed independently (each through its own
+        // jmax) and the sum stopped fitting the window — hence the overlaps.
         //
-        // Порядок: шапка → сцена → панели модулей → редактор → EQ →
-        // клавиатура → нижняя строка.
+        // Order: header → stage → module panels → editor → EQ → keyboard →
+        // bottom strip.
         int y = Defaults::headerHeight + gap;
 
-        // Фиксированные полосы: их высота не зависит от остатка.
-        // STAGE — витрина блока состояния: заметная полоса, содержимого
-        // в ней и не должно быть. Было 48 — читалось как щель.
+        // Fixed bands: their height does not depend on the remainder.
+        // STAGE is the state block's showcase: a noticeable band that is not
+        // meant to hold anything. It used to be 48 and read as a slit.
         const int stageH  = 76;
-        // Клавиатура: во всю ширину (это делает сам компонент) и повыше,
-        // чтобы клавиши были видны, а не полоской.
+        // The keyboard: full width (the component does that itself) and taller,
+        // so the keys are visible rather than a stripe.
         const int kbH     = 96;
-        const int bottomH = 40;   // нижняя строка: слайдеры и переключатель
+        const int bottomH = 40;   // the bottom strip: sliders and a switch
 
-        // Остаток делят панели модулей и редактор. EQ идёт в редактор,
-        // отдельной полосой не живёт: его кривая — часть страницы Controls.
+        // The remainder is shared by the module panels and the editor. The EQ
+        // goes into the editor and does not live in a band of its own: its curve
+        // is part of the Controls page.
         putNode ("stage", { pad, y, innerW, stageH }, {}, 20, 8);
         y += stageH + gap;
 
         const int bottomY = H - pad - bottomH;
         const int kbY     = bottomY - gap - kbH;
 
-        // Свободное место между сценой и клавиатурой.
+        // The free space between the stage and the keyboard.
         const int freedom = juce::jmax (0, kbY - gap - y);
-        const int gaps    = gap;          // панели → редактор
+        const int gaps    = gap;          // panels → editor
 
-        // Раскладка по минимумам, а не по долям: сначала резервируем
-        // минимумы всем блокам, затем раздаём излишек. Иначе при одной
-        // высоте сумма сходилась, при другой — переполнялась на десятки
-        // пикселей (проверено: 46 px при 760).
+        // Layout by minimums rather than by fractions: first every block reserves
+        // its minimum, then the surplus is handed out. Otherwise the sum matched
+        // at one height and overflowed by tens of pixels at another (measured:
+        // 46 px at 760).
         //
-        // Минимумы подобраны по содержимому: панель — ручки + подпись +
-        // строка; редактор — заголовок вкладок и один ряд контролов;
-        // EQ — кривая, по которой можно попасть мышью.
+        // The minimums follow the contents: a panel is knobs + caption + a row;
+        // the editor is a tab header and one row of controls; the EQ is a curve
+        // a mouse can actually hit.
         const int panelMin = 140, panelMax = 232;
         const int ctlMin   = 120;
         const int eqMin    = 110, eqMax = 160;
@@ -1588,8 +1587,8 @@ public:
         int panelH = juce::jlimit (panelMin, panelMax, (int) (freedom * 0.42f));
         int ctlH   = freedom - gaps * 2 - eqH - panelH;
 
-        // Не хватает редактору — забираем у панелей, затем у EQ, но не
-        // ниже минимумов. Сумма высот после этого всегда равна freedom.
+        // If the editor is short we take from the panels, then from the EQ, but
+        // never below the minimums. The sum of heights then always equals freedom.
         if (ctlH < ctlMin)
         {
             int need = ctlMin - ctlH;
@@ -1604,8 +1603,8 @@ public:
         }
         ctlH = juce::jmax (60, ctlH);
 
-        // Панели: три РАВНЫХ столбца. Раньше ширина считалась от модели и
-        // они были 408/408/408 при разных отступах — теперь делится ровно.
+        // Panels: three EQUAL columns. The width used to come from the model and
+        // they ended up 408/408/408 with uneven insets — now it divides evenly.
         const int colGap = gap;
         const int panelW = (innerW - colGap * 2) / 3;
         for (int m = 0; m < 3; ++m)
@@ -1617,22 +1616,22 @@ public:
         }
         y += panelH + gap;
 
-        // EQ — отдельная полоса под редактором, а не часть Controls:
-        // внутрь вкладки он сжимался до нечитаемой щели. Минимум 120 px,
-        // при этом редактору отдаётся остальное.
+        // The EQ is a band of its own under the editor rather than part of
+        // Controls: inside a tab it was squeezed into an unreadable slit. Minimum 120 px,
+        // while the rest goes to the editor.
         const int ctlFinal = juce::jmax (60, ctlH);
 
         putNode ("controls", { pad, y, innerW, ctlFinal }, {}, 20, 20);
         y += ctlFinal + gap;
 
-        // EQ — своя полоса: кривая и узлы должны быть пригодны для мыши.
+        // The EQ gets a band of its own: its curve and nodes must be usable with a mouse.
         putNode ("eq",     { pad, y, innerW, eqH }, {}, 20, 8);
 
         putNode ("kb",     { pad, kbY,  innerW, kbH },  {}, 20, 8);
         putNode ("bottom", { pad, bottomY, innerW, bottomH }, {}, 20, 6);
     }
 
-    /** Узел модели: обрезка по родителю и привязка к сетке — в LayoutModel. */
+    /** A model node: parent clipping and grid snapping live in LayoutModel. */
     void putNode (const juce::String& name, juce::Rectangle<int> r,
                   const juce::String& parent, int minW, int minH, bool resizable = true)
     {
@@ -1646,15 +1645,15 @@ public:
         model.set (n);
     }
 
-    /** Содержимое панели: четыре ручки с подписями и нижняя строка.
-        Это ОБЫЧНЫЕ узлы модели — редактор двигает их как блоки, и никакой
-        каскад их больше не пересчитывает. */
-    /** Содержимое панели: размеры детей фиксированы в ЯЧЕЙКАХ.
+    /** The panel's contents: four knobs with captions and a bottom row.
+        These are ORDINARY model nodes — the editor moves them like blocks, and
+        no cascade recomputes them any more. */
+    /** The panel's contents: child sizes are fixed in CELLS.
 
-        Ручка 8 cells, подпись 2 cells, строка 5 cells, отступы 1 cell.
-        Масштабирование — только вниз, когда панель не вмещает сумму.
-        Поэтому сдвиг панели не меняет вид содержимого: раньше размеры
-        считались от пиксельного остатка и давали 16x16 / 17x17 / 18x2. */
+        A knob is 8 cells, a caption 2, a row 5, insets 1 cell. Scaling goes
+        down only, when the panel cannot hold the sum. That is why moving a panel
+        does not change how its contents look: sizes used to come from the pixel
+        remainder and gave 16x16 / 17x17 / 18x2. */
     void buildPanelContents (int m, juce::Rectangle<int> block)
     {
         const auto key = "panel." + juce::String (m);
@@ -1666,10 +1665,10 @@ public:
         const int gap = Grid::cell;
         const int colW = (inner.getWidth() - gap * (cols - 1)) / cols;
 
-        // Содержимое центрируется по вертикали: пустой остаток делится
-        // поровну сверху и снизу, а не сваливается вниз панели.
+        // The contents are centred vertically: the empty remainder is split
+        // evenly above and below instead of dropping to the panel's bottom.
         int avail = inner.getHeight();
-        int want = 8 + 2 + 1 + 5;                      // ручка, подпись, зазор, строка
+        int want = 8 + 2 + 1 + 5;                      // knob, caption, gap, row
         const int minTotal = 2 + 1 + 1 + 2;
         int knobCells = 8, labelCells = 2, rowCells = 5;
         if (avail / Grid::cell < want)
@@ -1716,8 +1715,8 @@ public:
     void layoutPanelContentsLocal (int m, juce::Rectangle<int> win)
     {
         auto& mod = modules[(size_t) m];
-        // Отступы кратны сетке: иначе половина содержимого панели стоит
-        // между линиями и редактор помечает её красным («не на сетке»).
+        // Insets are grid multiples: otherwise half the panel's contents sit
+        // between lines and the editor marks them red ("off the grid").
         auto inner = win.withZeroOrigin().reduced (14, 10).withTrimmedTop (28);
         if (inner.getWidth() < 4 * Grid::cell || inner.getHeight() < 6 * Grid::cell)
         {
@@ -1789,16 +1788,17 @@ public:
 
     void placeFromModel()
     {
-        // Нет узла в модели — компонент не показывается. Иначе он остаётся
-        // с координатами, которых в модели нет: это и было «пустыми
-        // панелями» после загрузки старого файла.
-        // Дети модели хранят АБСОЛЮТНЫЕ координаты окна, а setBounds у
-        // компонента внутри Panel — ЛОКАЛЬНЫЕ. Без вычитания позиции панели
-        // все ручки и подписи уезжали на (panel.x, panel.y): именно этот
-        // сдвиг виден на скриншоте, где рамки по сетке, а ручки ниже.
-        // Пропорциональное уменьшение: ЕДИНЫЙ коэффициент на обе оси,
-        // иначе панели (по ширине) и EQ/клавиатура (по высоте) сжимались
-        // по-разному и налезали друг на друга.
+        // No node in the model means the component is not shown. Otherwise it
+        // keeps coordinates the model does not have: that is what "empty panels"
+        // were after loading an old file.
+        // Model children hold ABSOLUTE window coordinates while setBounds on a
+        // component inside a Panel is LOCAL. Without subtracting the panel's
+        // position every knob and caption drifted by (panel.x, panel.y): that is
+        // the shift visible in the screenshot where frames sit on the grid and
+        // the knobs are below them.
+        // Proportional shrinking uses ONE factor for both axes, otherwise panels
+        // (by width) and the EQ/keyboard (by height) shrank differently and ran
+        // into each other.
         int maxX = 0, maxY = 0;
         for (auto& n : model.all())
             if (n.parent.isEmpty())
@@ -1808,22 +1808,22 @@ public:
             }
         const float availW = (float) juce::jmax (1, getWidth());
         const float availH = (float) juce::jmax (1, getHeight());
-        // Раздельные коэффициенты по осям. Раньше был один jmin(W, H) и на
-        // окне с другим соотношением сторон часть места оставалась пустой
-        // по «запасной» оси: модель не доходила до правого края, и шапка,
-        // привязанная к правому краю МОДЕЛИ, отрывалась от тела.
+        // Separate factors per axis. There used to be one jmin(W, H), and on a
+        // window with another aspect ratio some space stayed empty along the
+        // "spare" axis: the model did not reach the right edge, and the header,
+        // anchored to the MODEL's right edge, came away from the body.
         //
-        // Теперь ширина тянется до правого края окна, а высота — до нижнего.
-        // XY-независимость безопасна только для БЛОКОВ: контролы (ручки,
-        // кнопки) сохраняют единый min(scW, scH), иначе круглые ручки
-        // становились бы овалами. Она и раньше так и рисовалась — через
-        // квадратную область в paint.
+        // Now the width stretches to the window's right edge and the height to
+        // the bottom. Independent axes are safe for BLOCKS only: controls (knobs,
+        // buttons) keep a single min(scW, scH), otherwise round knobs would
+        // become ovals. Drawing already worked that way, through a square area in
+        // paint.
         const float scW = juce::jlimit (0.35f, 2.0f, maxX > 0 ? availW / (float) maxX : 1.0f);
         const float scH = juce::jlimit (0.35f, 2.0f, maxY > 0 ? availH / (float) maxY : 1.0f);
-        const float sc  = juce::jmin (scW, scH);   // общий — для контролов
+        const float sc  = juce::jmin (scW, scH);   // shared — for controls
 
-        // Выставляем один раз, чтобы редактор и placeFromModel использовали
-        // одинаковые координаты (иначе рамки в L стояли на модели, а не на экране).
+        // Set once so the editor and placeFromModel use the same coordinates
+        // (otherwise the frames in L sat on the model, not on the screen).
         lastScale = sc;
         lastScaleW = scW;
         lastScaleH = scH;
@@ -1836,16 +1836,16 @@ public:
                                          juce::jmax (1, juce::roundToInt (r.getHeight() * sc)));
         };
 
-        // Блок: ширина считается по scW, высота по scH — тянется до краёв.
-        // Блок растягивается до краёв окна, но с тем же полем, что у
-        // flex-ряда панелей: иначе панели кончаются за 24 px от края, а
-        // stage/eq/kb/bottom/controls упираются в него вплотную — ряд
-        // выглядит несобранным по правому краю.
+        // A block: width by scW, height by scH — stretched to the edges.
+        // A block stretches to the window edges with the same margin the flex
+        // row of panels has: otherwise the panels end 24 px from the edge while
+        // stage/eq/kb/bottom/controls touch it — the row
+        // looks unassembled along the right edge.
         const int blockPad = juce::roundToInt ((float) Defaults::headerPadding * sc);
         auto scaledBlock = [this, scW, scH, blockPad] (juce::Rectangle<int> r)
         {
-            // Правый край блока — до поля окна, а не до самой кромки.
-            // Дошло бы до кромки: right = maxX*scW = W и поле 0.
+            // A block's right edge stops at the window margin, not at the very
+            // edge. At the edge right = maxX*scW = W and the margin is 0.
             const int left  = juce::roundToInt ((float) r.getX() * scW);
             const int right = juce::jmin (getWidth() - blockPad,
                                           juce::roundToInt ((float) r.getRight() * scW));
@@ -1867,8 +1867,8 @@ public:
         };
 
         if (const auto* n = model.find ("title"))  titleArea  = scaled (n->rect);
-        // Кнопки шапки живут в модели в базовых координатах. Сюда же
-        // приходят правки из layout.json и из редактора.
+        // The header buttons live in the model in base coordinates. Edits from
+        // layout.json and from the editor arrive here as well.
         {
             const std::array<std::pair<const char*, juce::Component*>, 7> hdr {{
                 { "header.settings", settingsButton }, { "header.help", helpButton },
@@ -1880,16 +1880,16 @@ public:
                     if (const auto* n = model.find (name))
                         c->setBounds (scaled (n->rect));
         }
-        // Блоки тянутся по осям раздельно: панели доходят до правого края,
-        // клавиатура и нижняя панель — до нижнего.
+        // Blocks stretch per axis: the panels reach the right edge, the keyboard
+        // and the bottom panel reach the lower one.
         if (const auto* n = model.find ("stage"))  stageArea  = scaledBlock (n->rect);
         if (const auto* n = model.find ("eq"))     eqArea     = scaledBlock (n->rect);
         if (const auto* n = model.find ("kb"))     kbArea     = scaledBlock (n->rect);
         if (const auto* n = model.find ("bottom")) bottomArea = scaledBlock (n->rect);
 
-        // Нижняя строка больше не оставляет полосы под собой: её низ
-        // прижимается к кромке окна, высота берётся из модели только как
-        // минимальная. Иначе в сжатом окне под панелью висел фон.
+        // The bottom strip no longer leaves a band under it: its bottom is
+        // pressed to the window edge and the model's height is a minimum only.
+        // Otherwise the background hung under the panel in a compressed window.
         if (! bottomArea.isEmpty())
         {
             const int margin = juce::roundToInt (Defaults::headerPadding * sc);
@@ -1898,9 +1898,9 @@ public:
                 bottomArea = bottomArea.withBottom (newBottom);
         }
 
-        // Controls считается здесь же, после stage/eq/kb/bottom: раньше он
-        // получал размер из модели до пересборки и оставался шириной старого
-        // окна — та самая «безумная» полоса 832 против 1132 у соседей.
+        // Controls is measured here too, after stage/eq/kb/bottom: it used to get
+        // its size from the model before the rebuild and kept the old window's
+        // width — that "insane" band of 832 against 1132 next to it.
         if (const auto* n = model.find ("controls"))
         {
             controlsArea = scaledBlock (n->rect);
@@ -1911,15 +1911,14 @@ public:
             }
         }
 
-        // DIAL живёт СВОЕЙ полосой под панелями, а не поверх них.
-        // Раньше dialArea заполнялся от eqArea один раз и потом сохранялся
-        // навсегда: при следующем ресайзе рамка оставалась от прошлой
-        // геометрии и DIAL оказывался поверх TREMOLO. Теперь считается
-        // каждый раз заново.
+        // DIAL lives in a band of its OWN under the panels, not over them.
+        // dialArea used to be filled from eqArea once and then kept forever: on
+        // the next resize the frame stayed from the previous geometry and DIAL
+        // ended up over TREMOLO. Now it is recomputed every time.
         {
-            // DIAL занимает ЛЕВУЮ треть полосы EQ, а не накладывается на
-            // неё: EQ сдвигается вправо на ту же ширину. Раньше оба брали
-            // одну полосу и подписи "EQ"/"DIAL" сталкивались на снимке.
+            // DIAL takes the LEFT third of the EQ band instead of overlapping
+            // it: the EQ moves right by the same width. Both used to take one
+            // band and the "EQ"/"DIAL" captions collided in the screenshot.
             const int dialW = juce::jmax (200, eqArea.getWidth() / 3);
             dialArea = eqArea.withWidth (dialW).reduced (0, 4);
             eqArea   = eqArea.withTrimmedLeft (dialW + 12);
@@ -1937,21 +1936,21 @@ public:
         kbLabel->setBounds (kbArea.getX() + 12, kbArea.getY() + 4, 120, 12);
         keyboard->setBounds (kbArea.reduced (10, 6).withTrimmedTop (12));
 
-        // --- Ряд панелей модулей на juce::FlexBox -----------------------
-        // Только горизонталь этого ряда берётся у FlexBox: он делит свободное
-        // место по flexGrow, а мы задаём flexGrow из ШИРИНЫ В МОДЕЛИ, то
-        // есть из того, что пользователь уже настроил в layout.json. Так
-        // панели доходят до правого края и не растягивают содержимое: ручки
-        // внутри остаются на sc, искажается только рамка.
+        // --- The row of module panels on juce::FlexBox -------------------
+        // Only the horizontal part comes from FlexBox: it shares the free space
+        // by flexGrow, and flexGrow is set from the WIDTH IN THE MODEL, that is
+        // from what the user already configured in layout.json. So the panels
+        // reach the right edge without stretching their contents: the knobs
+        // inside stay on sc and only the frame is distorted.
         //
-        // Остальные блоки (stage, eq, kb, bottom) не тронуты.
+        // The other blocks (stage, eq, kb, bottom) are untouched.
         {
             juce::FlexBox row;
             row.flexDirection = juce::FlexBox::Direction::row;
             row.justifyContent = juce::FlexBox::JustifyContent::flexStart;
             row.alignItems = juce::FlexBox::AlignItems::stretch;
 
-            // Поле ряда — те же левое/правое поля модели в масштабе контента.
+            // The row's margin: the model's left/right margins at the content scale.
             float areaL = 0.0f, areaR = (float) getWidth();
             float modelW = 0.0f;
 
@@ -1964,7 +1963,7 @@ public:
                 if (n == nullptr) continue;
 
                 const auto r = n->rect;
-                // Левое поле ряда в пикселях: левый край первой панели.
+                // The row's left margin in pixels: the left edge of the first panel.
                 if (plan.empty())
                     areaL = r.getX() * sc;
 
@@ -1974,15 +1973,15 @@ public:
 
             if (! plan.empty())
             {
-                // Зазор между панелями — в модели (слева от panel.1 минус
-                // правый край panel.0), переведён в пиксели содержимого.
+                // The gap between panels comes from the model (panel.1's left
+                // edge minus panel.0's right edge) and is scaled to content pixels.
                 const int gapPx = juce::jmax (0, juce::roundToInt (
                     ((float) (plan.size() > 1 ? plan[1].rect.getX() - plan[0].rect.getRight() : 4)
                      ) * sc));
 
-                // Отступ ставим только МЕЖДУ панелями: правый Margin
-                // последнего элемента FlexBox оставляет внутри ряда и он
-                // съедает поле до края окна (проверено: 16 вместо 24).
+                // The inset goes only BETWEEN panels: a right Margin on the last
+                // FlexBox item stays inside the row and eats into the window
+                // margin (measured: 16 instead of 24).
                 for (size_t i = 0; i < plan.size(); ++i)
                 {
                     const float ratio = plan[i].flex / modelW;
@@ -1993,19 +1992,19 @@ public:
                                                                            0.0f, 0.0f)));
                 }
 
-                // Высота ряда и его левый край берутся из модели, а не из flex:
-                // вертикаль остаётся как была.
+                // The row's height and left edge come from the model, not from
+                // flex: the vertical stays as it was.
                 const int rowY = juce::roundToInt ((float) plan[0].rect.getY() * sc);
                 const int rowH = juce::roundToInt ((float) plan[0].rect.getHeight() * sc);
 
-                // Правое поле ряда = левому: раньше здесь стояла жёсткая
-                // 24·sc (17 px при 1600), и ряд упирался в край окна.
-                // Симметрия читается как рамка, а не как обрезка.
+                // The right margin equals the left one: a hard-coded 24·sc (17 px
+                // at 1600) used to sit here and the row hit the window edge.
+                // Symmetry reads as a frame rather than as clipping.
                 const int leftPad  = juce::roundToInt (areaL);
 
-                // Поле справа — то же, что слева. Ряд кончается там, где
-                // начинается это поле, поэтому последняя панель упирается
-                // ровно в него, а не в край окна.
+                // The right margin is the same as the left. The row ends where
+                // that margin begins, so the last panel stops exactly at it
+                // rather than at the window edge.
                 const int rightPad = leftPad;
 
                 juce::Rectangle<int> rowArea (leftPad, rowY,
@@ -2037,21 +2036,21 @@ public:
             const auto* n = model.find (key);
             if (n == nullptr) { mod.panel->setVisible (false); continue; }
 
-            // Блок берёт рамку из flex-ряда, если она там посчитана.
+            // The block takes its frame from the flex row when it was measured there.
             auto win = panelAreas[(size_t) m].isEmpty() ? scaledBlock (n->rect)
                                                         : panelAreas[(size_t) m];
             panelAreas[(size_t) m] = win;
             mod.panel->setBounds (win);
             mod.panel->setVisible (true);
 
-            // Содержимое раскладывается ОТ ЛОКАЛЬНОГО прямоугольника панели
-            // и ставится компонентам напрямую. В модель дети не пишутся:
-            // модель хранит их в координатах окна и клампит по старому
-            // родителю, из-за чего на сжатом окне всё налезало друг на друга.
+            // The contents lay out FROM THE PANEL'S LOCAL rectangle and are set on
+            // the components directly. Children are not written to the model: the
+            // model holds them in window coordinates and clips them by the old
+            // parent, which made everything overlap in a compressed window.
             layoutPanelContentsLocal (m, win);
 
-            // Ручные сдвиги содержимого (Alt+drag в редакторе) переживают
-            // ресайз: без этого всё возвращалось через 30 мс по таймеру.
+            // Manual content shifts (Alt+drag in the editor) survive a resize:
+            // without this everything reverted within 30 ms by the timer.
             const auto pkey = "panel." + juce::String (m);
             if (auto psh = panelShift.find (pkey); psh != panelShift.end())
                 for (const auto& [leaf, d] : psh->second)
@@ -2071,14 +2070,14 @@ public:
     void moveLayoutItem (const juce::String& name, juce::Rectangle<int> r,
                          juce::Rectangle<int> /*startRect*/)
     {
-        // Узел ищется только для блоков: содержимое панели живёт вне
-        // модели, и ранний return по nullptr делал Alt+drag мёртвым.
+        // A node is looked up for blocks only: a panel's contents live outside
+        // the model, and an early return on nullptr made Alt+drag dead.
         auto* node = const_cast<LayoutNode*> (model.find (name));
 
-        // Редактор отдаёт r в ЭКРАННЫХ координатах (рамки умножены на
-        // lastScale), а модель хранит координаты базового размера 1840x1056.
-        // Без обратного деления при сжатом окне запись падала в кламп
-        // родителя и элемент возвращался на место — «ничего не двигается».
+        // The editor passes r in SCREEN coordinates (frames are multiplied by
+        // lastScale) while the model holds coordinates of the 1840x1056 base
+        // size. Without dividing back, in a compressed window the write fell
+        // into the parent's clamp and the element returned — "nothing moves".
         const float s = (lastScale > 0.01f ? lastScale : 1.0f);
         juce::Rectangle<int> base;
         if (! entersPanelArea (name))
@@ -2090,16 +2089,16 @@ public:
         }
         else
         {
-            // Дети панели по решению раскладки живут ЛОКАЛЬНО панели
-            // (layoutPanelContentsLocal), узлы модели для них не источник.
-            // Поэтому двигаем компоненты напрямую и запоминаем сдвиг.
+            // By the layout's decision panel children live LOCALLY to the panel
+            // (layoutPanelContentsLocal) and model nodes are not their source.
+            // So the components are moved directly and the shift is remembered.
             const auto parentName = panelParentOf (name);
             auto* parent = findPanelFor (parentName);
             if (parent == nullptr) return;
-            // r — экранные координаты, parent->getX() — тоже экранные, а
-            // setBounds у ребёнка принимает локальные пиксели. Поэтому только
-            // вычитание: деление на масштаб давало рамку меньше компонента
-            // и при перетаскивании размер «скакал».
+            // r is in screen coordinates, parent->getX() is in screen coordinates
+            // too, and a child's setBounds takes local pixels. Hence subtraction
+            // only: dividing by the scale gave a frame smaller than the component
+            // and the size "jumped" while dragging.
             auto local = juce::Rectangle<int> (r.getX() - parent->getX(),
                                                r.getY() - parent->getY(),
                                                r.getWidth(),
@@ -2117,15 +2116,15 @@ public:
         repaint();
     }
 
-    /** Набор для редактора: всё, что лежит в модели. */
+    /** The editor's item set: everything that lives in the model. */
     std::vector<LayoutOverlay::Item> layoutItems()
     {
         std::vector<LayoutOverlay::Item> out;
 
-        // Порядок отображения — порядок отрисовки: раньше всех крупные
-        // контейнеры, затем шапка, затем их содержимое. itemIndexAt идёт
-        // с конца и берёт первый попавшийся, поэтому блоки должны стоять
-        // РАНЬШЕ мелочей, иначе блок под ручкой не выбрать.
+        // Display order is paint order: the large containers first, then the
+        // header, then their contents. itemIndexAt walks from the end and takes
+        // the first hit, so blocks must come BEFORE the small items, otherwise a
+        // block under a knob cannot be picked.
         auto rank = [] (const juce::String& n) -> int
         {
             if (n == "stage" || n == "eq" || n == "kb" || n == "bottom") return 0;
@@ -2140,11 +2139,11 @@ public:
                           [&rank] (const LayoutNode* a, const LayoutNode* b)
                           { return rank (a->name) < rank (b->name); });
 
-        // Содержимое панелей в модели ОТСУТСТВУЕТ: его ставит
-        // layoutPanelContentsLocal() локально, и в узлы оно не пишется.
-        // Без отдельного прохода по живым компонентам дети в редакторе
-        // не попадали в список вовсе — их рамок не было, и Alt+drag
-        // не находил цель.
+        // Panel contents are ABSENT from the model: layoutPanelContentsLocal()
+        // places them locally and they are not written to nodes. Without a
+        // separate pass over the live components the children never made it into
+        // the editor's list at all — there were no frames and Alt+drag found no
+        // target.
         auto addPanelChildren = [this, &out] (int m)
         {
             const auto pkey = "panel." + juce::String (m);
@@ -2156,7 +2155,7 @@ public:
                 LayoutOverlay::Item it;
                 it.name = pkey + "." + leaf;
                 it.resizable = resizable;
-                // Экранные координаты: c->getBounds() локальны панели.
+                // Screen coordinates: c->getBounds() is local to the panel.
                 it.drawn = c->getBounds().translated (parent->getX(), parent->getY());
                 out.push_back (it);
             };
@@ -2174,23 +2173,23 @@ public:
         for (auto* np : ordered)
         {
             const auto& n = *np;
-            // Рамки рисуются в координатах ЭКРАНА: при сжатом окне модель
-            // остаётся 1840 px, а компоненты уменьшены — без масштаба рамка
-            // стояла в одном месте, а ручка в другом.
+            // Frames are drawn in SCREEN coordinates: in a compressed window the
+            // model stays 1840 px while the components shrink — without scaling
+            // the frame sat in one place and the knob in another.
             LayoutOverlay::Item it;
             it.name = n.name;
             it.resizable = n.resizable;
 
-            // isInnerName() проверяет наличие точки, а "panel.0" тоже её
-            // содержит — из-за этого блоки панелей уходили в ветку детей,
-            // не находились (детей в модели нет) и молча пропускались.
-            // Это и было «вокруг блоков рамок нет» и «не двигается».
+            // isInnerName() checks for a dot, and "panel.0" has one too — that is
+            // why panel blocks went down the children branch, were not found
+            // (there are no children in the model) and were silently skipped.
+            // That was "no frames around blocks" and "it does not move".
             if (entersPanelArea (n.name))
             {
-                // Дети панели живут НЕ в модели: их ставит
-                // layoutPanelContentsLocal() плюс ручные сдвиги panelShift.
-                // Рамку берём с живого компонента — иначе в L рамки стояли
-                // по старым узлам модели, а ручки уже были сдвинуты.
+                // Panel children live NOT in the model: they are placed by
+                // layoutPanelContentsLocal() plus manual panelShift offsets. The
+                // frame is taken from the live component — otherwise in L the
+                // frames followed stale model nodes while the knobs had moved.
                 const auto parentName = panelParentOf (n.name);
                 auto* parent = findPanelFor (parentName);
                 auto* c = innerComponentAt (parentName, n.name);
@@ -2269,10 +2268,10 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (theme.bg);
-        // Шапка рисуется тем же кодом, что и у любого плагина на SurgeUI:
-        // геометрия и пиксели приходят из HIG, а не из этого файла.
-        // В режиме раскладки её не рисуем: полоса редактора стоит в тех же
-        // 26 px сверху, и заголовок выглядывал из-под неё срезанным.
+        // The header is drawn by the same code as in any SurgeUI plugin: its
+        // geometry and pixels come from HIG, not from this file. It is not drawn
+        // in layout mode: the editor's band occupies the same top 26 px and the
+        // title peeked out from under it, cut off.
         if (! layoutMode)
             SurgeHeader::drawChrome (g, { 0, 0, getWidth(), HIG::headerHeight },
                                      theme, kAppTitle, kAppSubtitle);
@@ -2301,7 +2300,7 @@ public:
         g.setColour (theme.panel);
         g.fillRoundedRectangle (k, 9.0f);
         g.setColour (theme.stroke); g.drawRoundedRectangle (k.reduced (0.5f), 9.0f, 1.0f);
-        // сыгранные ноты — подсветка точки на сцене
+        // played notes — a dot lights up on the stage
         g.setColour (theme.info.withAlpha (heldNotes.countNumberOfSetBits() > 0 ? 0.9f : 0.0f));
         g.fillEllipse (stageArea.toFloat().getCentreX() - 18, stageArea.toFloat().getY() + 12, 8, 8);
 
@@ -2317,15 +2316,14 @@ public:
     {
         if (overlay) overlay->setBounds (getLocalBounds());
 
-        // Порядок важен: buildDefaultModel() чистит модель, поэтому шапка
-        // дописывает свои узлы ПОСЛЕ неё. Раньше buildHeader() вызывался
-        // первым, model.clear() стирал header.*, и кнопки исчезали.
+        // Order matters: buildDefaultModel() clears the model, so the header
+        // appends its nodes AFTER it. buildHeader() used to be called first,
+        // model.clear() erased header.*, and the buttons vanished.
         //
-        // Модель строится заново при каждой смене размера окна, если
-        // раскладка не пришла из файла. Раньше она строилась однажды — при
-        // первом, ещё не финальном размере — и блоки навсегда получали
-        // ширину того окна: controls 832 при stage 1132. Отсюда «безумные
-        // размеры» и нахлёсты.
+        // The model is rebuilt on every window size change, unless the layout
+        // came from a file. It used to be built once — at the first, not yet
+        // final size — and the blocks kept that window's width forever: controls
+        // 832 against stage 1132. Hence the "insane sizes" and overlaps.
         if (! layoutFileLoaded)
             buildDefaultModel();
         else if (model.empty())
@@ -2333,11 +2331,11 @@ public:
         buildHeader();
         placeFromModel();
 
-        // Страховка от «прилипания» к правому краю. Пересчёт в модели
-        // зависит от масштаба прошлого прохода и при ресайзе даёт разный
-        // результат, а кнопки каждый раз оказывались у кромки. Здесь
-        // отступ проверяется в экранных пикселях и, если его нет, группа
-        // действий сдвигается целиком.
+        // A safeguard against sticking to the right edge. The recomputation in
+        // the model depends on the previous pass's scale and gives a different
+        // result on resize, while the buttons ended up at the edge every time.
+        // Here the margin is checked in screen pixels and, if missing, the whole
+        // action group is shifted.
         {
             int maxRight = 0;
             for (auto* c : headerComponents())
@@ -2354,9 +2352,9 @@ public:
             }
         }
 
-        // Полоса пресетов занимает свободное место между заголовком и
-        // первым действием. Границы действий известны после placeFromModel,
-        // поэтому считается здесь, а не в buildHeader.
+        // The preset bar takes the free space between the title and the first
+        // action. The actions' bounds are known after placeFromModel, so it is
+        // measured here rather than in buildHeader.
         if (presetBar != nullptr)
         {
             const int x0 = HIG::titleX + HIG::titleWidth + 16;
@@ -2391,8 +2389,8 @@ public:
         if (dial != nullptr) dial->tick (1.0 / 30.0);
 
         // fake automation on Doppler depth to show the automation ring.
-        // Важно: обновляем контролы только когда пользователь их не трогает,
-        // и никогда не во время перетаскивания — иначе значение «прыгает».
+        // Important: refresh the controls only while the user is not touching
+        // them, and never during a drag — otherwise the value "jumps".
         if (auto* param = proc.apvts.getParameter ("DopDepth"))
         {
             static float t = 0.0f;
@@ -2459,10 +2457,10 @@ public:
     {
         closeAllCards();
         if (settingsCard != nullptr) settingsCard->refreshThemeList();
-        // Высота считается из раскладки: заголовок 36, тема 28, переключатель
-        // 24, подсказки 32 и 22, кнопка Controls 26, плюс отступы и поля
-        // плашки. Жёсткие 200 px обрезали кнопку «Show all controls»,
-        // и плашку Controls нельзя было открыть вовсе.
+        // The height comes from the layout: title 36, theme 28, switch 24, hints
+        // 32 and 22, the Controls button 26, plus the card's insets and margins.
+        // A hard-coded 200 px cut off the "Show all controls" button and the
+        // Controls card could not be opened at all.
         cards.show (*settingsCard, *this, -1, 372);
         settingsButton->setCardOpen (true);
     }
@@ -2485,17 +2483,17 @@ public:
 
     void hideSettings()
     {
-        // Через менеджер: он же снимет подсветку шестерёнки.
+        // Through the manager: it also clears the gear's highlight.
         if (settingsCard != nullptr) cards.hide (*settingsCard);
         settingsButton->setCardOpen (false);
     }
 
-    /** Раскладка шапки по сетке: справа налево от правого края окна.
-        Кнопки занимают 5 cells, зазор — 1 cell, разрыв группы — 2 cells. */
-    /** Шапка — часть масштабируемой модели: кнопки и заголовок в базовых
-        координатах, затем умножаются на lastScale вместе с блоками. Иначе
-        при сжатом окне заголовок и группа кнопок жили в своём масштабе и
-        наезжали друг на друга. */
+    /** Header layout on the grid: right to left from the window's right edge.
+        Buttons take 5 cells, the gap is 1 cell, a group break is 2 cells. */
+    /** The header is part of the scaled model: buttons and title in base
+        coordinates, then multiplied by lastScale together with the blocks.
+        Otherwise in a compressed window the title and the button group lived in
+        their own scale and ran into each other. */
     void buildHeader()
     {
         const auto win = headerBaseRect();
@@ -2503,16 +2501,16 @@ public:
         const int gap  = HIG::buttonGap;
         const int inset = HIG::buttonInsetY;
 
-        // Два ряда. Второй ряд включается только если ряд действий не
-        // помещается между заголовком/пресетами и правым полем. Кнопки не
-        // прячутся и не уменьшаются дальше — перенос читается как строка
-        // второго регистра, а не как исчезновение элемента.
+        // Two rows. The second row is used only when the action row does not fit
+        // between the title/presets and the right margin. The buttons are not
+        // hidden nor shrunk further — wrapping reads as a second line, not as an
+        // element disappearing.
         const int titleRight = HIG::titleX + HIG::titleWidth;
         int rowY[2] = { inset, inset + size + HIG::actionRowGap };
 
         auto place = [&] (const juce::String& name, juce::Component*, int w)
             {
-                // Если это место уходит левее заголовка — переносим на ряд 2.
+                // If this place goes left of the title, move to row 2.
                 int row = 0;
                 if (headerCursorX - w < titleRight + gap)
                 {
@@ -2532,14 +2530,14 @@ public:
                 headerCursorX = r.getX() - gap;
             };
 
-        // Заголовок и подзаголовок — узлы модели, чтобы редактор их видел и
-        // чтобы они масштабировались вместе со всем остальным. Exists() —
-        // чтобы правка из layout.json не перезаписывалась при ресайзе.
+        // The title and subtitle are model nodes so the editor sees them and so
+        // they scale with everything else. Exists() keeps an edit made in
+        // layout.json from being overwritten on resize.
         if (! model.has ("title"))
             putNode ("title", Defaults::titleArea(), {}, 4, 4, false);
 
-        // Поле справа — 24 экранных пикселя: делим на масштаб модели,
-        // иначе после умножения остаётся 24*sc и ряд липнет к краю.
+        // The right margin is 24 screen pixels: divide by the model scale,
+        // otherwise 24*sc remains after multiplication and the row sticks to the edge.
         headerCursorX = juce::roundToInt (((float) getWidth() - (float) (HIG::headerPadding
                                                                             + Grid::cell))
                                           / (lastScale > 0.01f ? lastScale : 1.0f));
@@ -2551,10 +2549,10 @@ public:
                                   + " cursor=" + juce::String (headerCursorX)
                                   + " rightScreen=" + juce::String (headerCursorX * lastScale, 1));
 
-        // Иконочные кнопки (шестерня, «?», DICE) рисуют плитку по всей
-        // ширине компонента, а SplitButton и ABCompare — с отступом, поэтому
-        // при одном шаге их зазор выходил вдвое меньше. Добавка выравнивает
-        // просвет по плиткам: 14 px, как у Undo/Redo и A/B.
+        // Icon buttons (gear, "?", DICE) draw their tile across the whole
+        // component width, while SplitButton and ABCompare inset theirs, so at one
+        // step their gap came out half as wide. This addition evens out the
+        // clearance between tiles: 14 px, as for Undo/Redo and A/B.
         const int iconGapExtra = 8;
 
         place ("header.settings", settingsButton, size);
@@ -2563,13 +2561,13 @@ public:
         headerCursorX -= iconGapExtra;
         place ("header.dice",     randomButton,   size);
 
-        // Один шаг для всех кнопок: раньше между группами добавлялся
-        // groupGap, и зазор A/B ↔ Undo был шире остальных.
+        // One step for every button: groupGap used to be added between groups,
+        // making the A/B ↔ Undo gap wider than the rest.
         place ("header.undo", undoRedo, size * 2);
         headerCursorX -= gap;
 
-        // AB — три квадрата подряд: A, стрелка, B. Ширина считается из тех
-        // же size/gap, что и у одиночных кнопок, поэтому ряд ровный.
+        // AB is three squares in a row: A, arrow, B. The width comes from the
+        // same size/gap as single buttons, so the row stays even.
         const int abW = size * 3 + gap * 2;
         {
             auto r = juce::Rectangle<int> (headerCursorX - abW, inset, abW, size);
@@ -2583,7 +2581,7 @@ public:
     int headerCursorX = 0;
     bool row2Started = false;
 
-    /** Базовый прямоугольник шапки в координатах модели (без масштаба). */
+    /** The header's base rectangle in model coordinates (unscaled). */
     juce::Rectangle<int> headerBaseRect() const
     {
         const float s = (lastScale > 0.01f ? lastScale : 1.0f);
@@ -2603,8 +2601,8 @@ public:
         // reaches the app. E for "edit", free here: arrows move values,
         // Ctrl+Z undoes, R resets, Space/Return press buttons.
         {
-            // Горячая клавиша живёт только там, где лежит layout.json:
-            // в релизе без файла редактор сворачивается в плашку настроек.
+            // The shortcut exists only where layout.json lives: in a release
+            // without the file the editor folds into the settings card.
             const auto mods = k.getModifiers();
             if (k.getKeyCode() == 'E' && mods.isCtrlDown() && mods.isShiftDown()
                 && ! mods.isAltDown())
@@ -2616,12 +2614,12 @@ public:
         return false;
     }
 
-    /** Упаковка ряда шапки: существующие кнопки идут в том же порядке
-        справа налево, но без промежутков на месте тех, которых в этой шапке
-        нет. Раскладка меняется только по команде Pack, поэтому сама
-        загрузка файла ничего не переставляет под руками.
+    /** Packing the header row: the buttons that exist keep their right-to-left
+        order but without the gaps where this header has no button. The layout
+        changes only on the Pack command, so loading the file alone never
+        reshuffles anything under the user's hands.
 
-        Порядок — от правого края к левому, как он нарисован в шапке. */
+        The order runs from the right edge to the left, as drawn in the header. */
     void packHeader()
     {
         struct Slot { const char* name; juce::Component* c; };
@@ -2634,8 +2632,8 @@ public:
             { "header.reset",    resetButton },
         };
 
-        // Только те кнопки, что реально есть в шапке: код кнопок не трогаем,
-        // отсутствие компонента — это и есть «в этой шапке её нет».
+        // Only buttons that really exist in the header: the button code is left
+        // alone, and a missing component is exactly "this header has no such button".
         std::vector<Slot> present;
         for (const auto& s : order)
             if (s.c != nullptr && s.c->isVisible())
@@ -2648,10 +2646,10 @@ public:
         const int gap    = Defaults::buttonGap;
         const int groupG = Defaults::groupGap;
 
-        // Группы ряда: одиночки (settings, help, dice), затем undo/redo,
-        // затем AB, затем reset. Групповой зазор ставится на границе групп,
-        // и это единственное место, где он задан — иначе при пропуске
-        // кнопки-разделителя зазор терялся и ряд «слипался».
+        // Row groups: singletons (settings, help, dice), then undo/redo, then AB,
+        // then reset. The group gap goes on a group boundary and this is the only
+        // place it is set — otherwise skipping a separator button lost the gap
+        // and the row "stuck together".
         auto groupOf = [] (const juce::String& n) -> int
         {
             if (n == "header.undo" || n == "header.redo") return 1;
@@ -2660,8 +2658,8 @@ public:
             return 0;
         };
 
-        // Отсчёт от правого края, ровно как в buildHeader(): те же поля и
-        // зазоры, поэтому после упаковки ряд совпадает с дефолтным.
+        // Counted from the right edge exactly as in buildHeader(): same margins
+        // and gaps, so after packing the row matches the default one.
         int cursor = (winW - Defaults::headerPadding) / Grid::cell * Grid::cell;
 
         for (size_t i = 0; i < present.size(); ++i)
@@ -2737,9 +2735,9 @@ public:
             add (n.name, kind, caption, r);
         }
 
-        // Плашки — тоже элементы: рамка и её контролы. addCard читает
-        // детей карточки в момент экспорта, поэтому карточка, которая ещё
-        // не показывалась, всё равно даёт настоящие координаты своих полей.
+        // Cards are items too: a frame plus its controls. addCard reads the
+        // card's children at export time, so a card that was never shown still
+        // yields the real coordinates of its fields.
         auto addCardItems = [&] (const juce::String& name, const juce::String& caption,
                                  const juce::Component& card)
         {
@@ -2762,9 +2760,9 @@ public:
         repaint();
     }
 
-    /** Одна плашка как элементы страницы: рамка плюс её контролы, взятые
-        через LayoutDesigner, чтобы координаты детей считались ровно так же,
-        как для любых других элементов (локальные + позиция карточки). */
+    /** One card as page items: its frame plus its controls, taken through
+        LayoutDesigner so child coordinates are computed exactly as for any other
+        item (local + the card's position). */
     LayoutHtmlItem cardItem (const juce::String& name, const juce::String& caption,
                              const juce::Component& card)
     {
@@ -2777,7 +2775,7 @@ public:
         return it;
     }
 
-    /** Дети плашки, разложенные по экранным координатам. */
+    /** A card's children laid out in screen coordinates. */
     static void appendCardChildren (const juce::String& prefix,
                                     const juce::Component& card,
                                     std::vector<LayoutHtmlItem>& out)
@@ -2839,7 +2837,7 @@ public:
         repaint();
     }
 
-    /** Показать слот 0 (A) или 1 (B), предварительно сохранив текущие правки. */
+    /** Show slot 0 (A) or 1 (B), saving the current edits first. */
     void selectSlot (int slot)
     {
         saveActiveSlot();
@@ -2849,19 +2847,19 @@ public:
         refreshAll();
     }
 
-    /** Скопировать активный слот в другой и переключиться на него. */
+    /** Copy the active slot to the other one and switch to it. */
     void copyActiveToOther()
     {
-        // Описание A/B: «скопировать настройки из выбранного слота в
-        // другой». Выбор при этом не меняется — иначе копия и переход
-        // выглядят как одно действие, и непонятно, что произошло.
+        // A/B as described: "copy the settings from the selected slot to the
+        // other one". The selection does not change — otherwise the copy and the
+        // switch look like one action and it is unclear what happened.
         saveActiveSlot();
         const int other = 1 - activeSlot;
         slots[(size_t) other] = slots[(size_t) activeSlot].createCopy();
 
-        // FabFilter: Copy копирует активное состояние в неактивное и
-        // ОСТАЁТСЯ на текущем; переключает только кнопка A/B. Действие
-        // показывает вспышка слота-получателя (значения могут совпадать).
+        // FabFilter: Copy copies the active state into the inactive one and STAYS
+        // on the current slot; only the A/B button switches. The action is shown
+        // by a flash of the receiving slot (the values may be identical).
         abButton->flashInactive();
         juce::Logger::writeToLog ("ab-copy: " + juce::String (activeSlot ? "B" : "A")
                                   + " -> " + juce::String (other ? "B" : "A"));
@@ -2872,7 +2870,7 @@ public:
         slots[(size_t) activeSlot] = proc.apvts.copyState();
     }
 
-    /** Кнопки undo/redo показывают, когда действие недоступно. */
+    /** Undo/redo buttons show when an action is unavailable. */
     void updateUndoState()
     {
         if (undoRedo != nullptr)
@@ -2889,7 +2887,7 @@ public:
 
     void randomize()
     {
-        // запоминаем состояние для undo и отмены кубика
+        // remember the state for undo and for cancelling the dice
         savedForDice = proc.apvts.copyState();
         hasDiceSave = true;
         if (randomButton != nullptr) randomButton->roll();
@@ -2951,8 +2949,8 @@ private:
     juce::TextButton* helpButton = nullptr;
     SettingsButton* settingsButton = nullptr;
 
-    /** Пресеты: та же полоса, что у любого плагина на SurgeUI. Демо держит
-        свой банк фабричных пресетов, чтобы было видно, как он работает. */
+    /** Presets: the same bar as in any SurgeUI plugin. The demo keeps its own
+        bank of factory presets so it is visible how the bar works. */
     std::unique_ptr<surge::PresetManager> presets;
     std::unique_ptr<surge::PresetBar> presetBar;
     std::unique_ptr<surge::PresetCard> presetCard;
@@ -2968,20 +2966,20 @@ private:
     ControlsPage* controlsPanel = nullptr;
     juce::Rectangle<int> controlsArea;
 
-    // Режим раскладки: сетка поверх, элементы шапки тянутся мышью,
-    // координаты квантуются по Grid::cell и пишутся в layout.json.
+    // Layout mode: a grid overlay, header items dragged with the mouse, and
+    // coordinates snapped to Grid::cell and written to layout.json.
     LayoutStore layout { "layout.json" };
     LayoutModel model;
     float lastScale = 1.0f;
     float lastScaleW = 1.0f;
     float lastScaleH = 1.0f;
-    /** Сдвиги содержимого панелей, сделанные мышью в редакторе:
-        "panel.N" -> "knob.0" -> смещение. Переживают resized(). */
+    /** Content shifts made with the mouse in the editor:
+        "panel.N" -> "knob.0" -> offset. They survive resized(). */
     std::map<juce::String, std::map<juce::String, juce::Point<int>>> panelShift;
-    /** Последний размер панели: содержимое пересобирается только при смене. */
+    /** Last panel size: contents are rebuilt only when it changes. */
     std::array<juce::Point<int>, 3> lastPanelSize {};
     std::unique_ptr<LayoutOverlay> overlay;
-    /** Группы, которые пользователь передвинул вручную: каскад их не трогает. */
+    /** Groups the user moved by hand: the cascade leaves them alone. */
     bool layoutMode = false;
     /** Inner rects dragged by hand, keyed "panel.N.knob.I" and so on. They
         survive resized(), which rebuilds everything else. */

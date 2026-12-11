@@ -90,8 +90,8 @@ juce_add_gui_app(SurgeUIDemo
   COMPANY_NAME "Omega9")
 
 target_sources(SurgeUIDemo PRIVATE demo/Main.cpp)
-# Dev-ключи запуска (--show-about, --dial-state=…, --header-minimal=…).
-# В релизной сборке опция выключается: dev-кода там нет совсем.
+# Dev launch flags (--show-about, --dial-state=…, --header-minimal=…).
+# Turned off in a release build: no dev code is compiled in there at all.
 option(SURGEUI_DEV_TOOLS "Dev-only launch flags in the demo" ON)
 
 target_compile_definitions(SurgeUIDemo PRIVATE

@@ -1,55 +1,59 @@
 """Generates the 24-slot SurgeUI palette from the colours used in
 TrePan and Discord Memory (Source/LookAndFeel.h)."""
 import json
+import os
+
 from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 SLOTS = [
     # name              hex        role
-    ("base00", "0d0c0b", "Наиболее тёмный: глубокие тени, металл-ло, подложка под визуализаторы"),
-    ("base01", "111110", "Фон окна плагина (bg)"),
-    ("base02", "1a1917", "Панель/секция (panel)"),
-    ("base03", "242220", "Приподнятая панель, карточка About (panelHi)"),
-    ("base04", "35322e", "Граница-хайрлайн, сетка (stroke)"),
-    ("base05", "8d867a", "Второстепенный текст, подписи (textDim)"),
-    ("base06", "b6afa2", "Светлый металл: блики, кромки (metalHi)"),
-    ("base07", "d9d2c5", "Основной текст (text)"),
-    ("base08", "9e4a3a", "Предупреждение/ошибка: киноварь приглушённая (warn)"),
-    ("base09", "9a705c", "Медь: Doppler, полифония (copper)"),
-    ("base0A", "b9a06a", "Латунь: Tremolo, основной акцент (brass)"),
-    ("base0B", "8d9899", "Сталь: Auto-Pan (steel)"),
-    ("base0C", "3f6f6a", "Бирюза: включено/OK (trem, приглушённый камень)"),
-    ("base0D", "3f5f80", "Лазурит: информация, шкала Beat (pan)"),
-    ("base0E", "9c7440", "Сердолик: активная позиция (pol)"),
-    ("base0F", "8e3f34", "Киноварь глубокая: запись, опасность"),
-    # --- служебные производные ---
-    ("base10", "1e1e1c", "Состояние hover для поверхностей"),
-    ("base11", "2b2a27", "Состояние pressed / утопленная поверхность"),
-    ("base12", "625e57", "Граница усиленная (на hover/фокусе)"),
-    ("base13", "827d74", "Граница светлая, делители внутри панели"),
-    ("base14", "cab88f", "Латунь светлая: верхняя кромка, блик"),
-    ("base15", "4f6b52", "Малахит: OK / включено"),
-    ("base16", "1a1917", "Тёмный текст поверх светлого металла"),
-    ("base17", "000000", "Тень (использовать только с альфой, не рисовать в спрайтах)"),
-    # --- материалы винтажного медицинского прибора ---
-    ("base18", "2b2925", "Эмаль корпуса: тёплая, слегка желтоватая, матовая"),
-    ("base19", "d9cdb2", "Кость пожелтевшая: гравированные надписи, риски, шкалы"),
-    ("base1A", "8a6a52", "Патина медная: потёртые кромки, латунные детали"),
-    ("base1B", "6f7f6a", "Патина зелёная (вердигри): окислы на меди и латуни"),
-    ("base1C", "201f1c", "Гравировка: тёмный штрих внутри металла"),
-    ("base1D", "7a4f3a", "Оксид/ржавчина: редкие пятна на стали"),
-    # --- поверхности: кафель, кожа, дерево, минералы ---
-    ("base1E", "b8b3a4", "Старый кафель: светлый, с трещинами в кракелюре"),
-    ("base1F", "cfc9b8", "Кафель подсвеченный: блик по глазури"),
-    ("base20", "8f8778", "Кафель в тени: шов, скол глазури"),
-    ("base21", "6d5643", "Выделанная кожа: тёмная, тёплая, матовая"),
-    ("base22", "8a6f56", "Кожа на свету: прошва, потёртый край"),
-    ("base23", "3a2b20", "Кожа в тени: строчка, глубина"),
-    ("base24", "2e241b", "Тёмное дерево: ровная поверхность без текстуры"),
-    ("base25", "40332a", "Дерево на свету: кромка, фаска"),
-    ("base26", "1f1813", "Дерево в тени: стык, паз"),
-    ("base27", "46534f", "Нефрит/малахит: камень включённого состояния"),
-    ("base28", "4a4a5e", "Дымчатый аметист: камень информации"),
-    ("base29", "6a4a3a", "Бронза: потемневшая, с зелёным крапом"),
+    ("base00", "0d0c0b", "Darkest: deep shadows, low metal, backing under the visualisers"),
+    ("base01", "111110", "Plugin window background (bg)"),
+    ("base02", "1a1917", "Panel/section (panel)"),
+    ("base03", "242220", "Raised panel, About card (panelHi)"),
+    ("base04", "35322e", "Hairline border, grid (stroke)"),
+    ("base05", "8d867a", "Secondary text, captions (textDim)"),
+    ("base06", "b6afa2", "Light metal: highlights, edges (metalHi)"),
+    ("base07", "d9d2c5", "Primary text (text)"),
+    ("base08", "9e4a3a", "Warning/error: muted vermilion (warn)"),
+    ("base09", "9a705c", "Copper: Doppler, polyphony (copper)"),
+    ("base0A", "b9a06a", "Brass: Tremolo, primary accent (brass)"),
+    ("base0B", "8d9899", "Steel: Auto-Pan (steel)"),
+    ("base0C", "3f6f6a", "Turquoise: on/OK (trem, muted stone)"),
+    ("base0D", "3f5f80", "Lapis: information, Beat scale (pan)"),
+    ("base0E", "9c7440", "Carnelian: active position (pol)"),
+    ("base0F", "8e3f34", "Deep vermilion: recording, danger"),
+    # --- utility derivatives ---
+    ("base10", "1e1e1c", "Hover state for surfaces"),
+    ("base11", "2b2a27", "Pressed state / sunken surface"),
+    ("base12", "625e57", "Strengthened border (on hover/focus)"),
+    ("base13", "827d74", "Light border, dividers inside a panel"),
+    ("base14", "cab88f", "Light brass: top edge, highlight"),
+    ("base15", "4f6b52", "Malachite: OK / on"),
+    ("base16", "1a1917", "Dark text over light metal"),
+    ("base17", "000000", "Shadow (use with alpha only, never painted into sprites)"),
+    # --- vintage medical instrument materials ---
+    ("base18", "2b2925", "Case enamel: warm, slightly yellowish, matte"),
+    ("base19", "d9cdb2", "Yellowed bone: engraved lettering, tick marks, scales"),
+    ("base1A", "8a6a52", "Copper patina: worn edges, brass parts"),
+    ("base1B", "6f7f6a", "Green patina (verdigris): oxides on copper and brass"),
+    ("base1C", "201f1c", "Engraving: dark stroke inside metal"),
+    ("base1D", "7a4f3a", "Oxide/rust: rare spots on steel"),
+    # --- surfaces: tile, leather, wood, minerals ---
+    ("base1E", "b8b3a4", "Old tile: light, with craquelure cracks"),
+    ("base1F", "cfc9b8", "Lit tile: highlight along the glaze"),
+    ("base20", "8f8778", "Tile in shadow: seam, chipped glaze"),
+    ("base21", "6d5643", "Finished leather: dark, warm, matte"),
+    ("base22", "8a6f56", "Leather in light: stitching, worn edge"),
+    ("base23", "3a2b20", "Leather in shadow: seam line, depth"),
+    ("base24", "2e241b", "Dark wood: even surface without grain"),
+    ("base25", "40332a", "Wood in light: edge, bevel"),
+    ("base26", "1f1813", "Wood in shadow: joint, groove"),
+    ("base27", "46534f", "Jade/malachite: stone of the on state"),
+    ("base28", "4a4a5e", "Smoky amethyst: stone of information"),
+    ("base29", "6a4a3a", "Bronze: darkened, with green speckles"),
 ]
 
 def hexrgb(h): return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
@@ -59,13 +63,14 @@ data = {"name": "SurgeUI", "version": 2,
         "based_on": "TrePan 1.3.5 / Discord Memory 1.0.0 LookAndFeel.h",
         "slots": [{"slot": s, "hex": "#" + h, "rgb": list(hexrgb(h)), "role": r}
                   for s, h, r in SLOTS]}
-json.dump(data, open("palette.json", "w"), ensure_ascii=False, indent=2)
+json.dump(data, open(os.path.join(HERE, "palette.json"), "w"),
+          ensure_ascii=False, indent=2)
 
 # --- BASE16.md ------------------------------------------------------------
-with open("BASE16.md", "w") as f:
-    f.write("# SurgeUI — палитра, 24 слота (нумерация base16)\n\n")
-    f.write("Источник: реальные цвета из `LookAndFeel.h` TrePan и Discord Memory.\n\n")
-    f.write("| слот | hex | назначение |\n|---|---|---|\n")
+with open(os.path.join(HERE, "BASE16.md"), "w") as f:
+    f.write(f"# SurgeUI palette, {len(SLOTS)} slots (base16 naming)\n\n")
+    f.write("Source: the real colours from `LookAndFeel.h` in TrePan and Discord Memory.\n\n")
+    f.write("| slot | hex | role |\n|---|---|---|\n")
     for s, h, r in SLOTS:
         f.write(f"| `{s}` | `#{h}` | {r} |\n")
 
@@ -104,5 +109,5 @@ for i, (s, h, r) in enumerate(SLOTS):
             line = t
     d.text((x + 90, yy), line, font=small, fill=(182, 175, 162))
 
-img.save("palette-sheet.png")
+img.save(os.path.join(HERE, "palette-sheet.png"))
 print("ok", W, H, len(SLOTS))

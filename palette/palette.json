@@ -11,7 +11,7 @@
         12,
         11
       ],
-      "role": "Наиболее тёмный: глубокие тени, металл-ло, подложка под визуализаторы"
+      "role": "Darkest: deep shadows, low metal, backing under the visualisers"
     },
     {
       "slot": "base01",
@@ -21,7 +21,7 @@
         17,
         16
       ],
-      "role": "Фон окна плагина (bg)"
+      "role": "Plugin window background (bg)"
     },
     {
       "slot": "base02",
@@ -31,7 +31,7 @@
         25,
         23
       ],
-      "role": "Панель/секция (panel)"
+      "role": "Panel/section (panel)"
     },
     {
       "slot": "base03",
@@ -41,7 +41,7 @@
         34,
         32
       ],
-      "role": "Приподнятая панель, карточка About (panelHi)"
+      "role": "Raised panel, About card (panelHi)"
     },
     {
       "slot": "base04",
@@ -51,7 +51,7 @@
         50,
         46
       ],
-      "role": "Граница-хайрлайн, сетка (stroke)"
+      "role": "Hairline border, grid (stroke)"
     },
     {
       "slot": "base05",
@@ -61,7 +61,7 @@
         134,
         122
       ],
-      "role": "Второстепенный текст, подписи (textDim)"
+      "role": "Secondary text, captions (textDim)"
     },
     {
       "slot": "base06",
@@ -71,7 +71,7 @@
         175,
         162
       ],
-      "role": "Светлый металл: блики, кромки (metalHi)"
+      "role": "Light metal: highlights, edges (metalHi)"
     },
     {
       "slot": "base07",
@@ -81,7 +81,7 @@
         210,
         197
       ],
-      "role": "Основной текст (text)"
+      "role": "Primary text (text)"
     },
     {
       "slot": "base08",
@@ -91,7 +91,7 @@
         74,
         58
       ],
-      "role": "Предупреждение/ошибка: киноварь приглушённая (warn)"
+      "role": "Warning/error: muted vermilion (warn)"
     },
     {
       "slot": "base09",
@@ -101,7 +101,7 @@
         112,
         92
       ],
-      "role": "Медь: Doppler, полифония (copper)"
+      "role": "Copper: Doppler, polyphony (copper)"
     },
     {
       "slot": "base0A",
@@ -111,7 +111,7 @@
         160,
         106
       ],
-      "role": "Латунь: Tremolo, основной акцент (brass)"
+      "role": "Brass: Tremolo, primary accent (brass)"
     },
     {
       "slot": "base0B",
@@ -121,7 +121,7 @@
         152,
         153
       ],
-      "role": "Сталь: Auto-Pan (steel)"
+      "role": "Steel: Auto-Pan (steel)"
     },
     {
       "slot": "base0C",
@@ -131,7 +131,7 @@
         111,
         106
       ],
-      "role": "Бирюза: включено/OK (trem, приглушённый камень)"
+      "role": "Turquoise: on/OK (trem, muted stone)"
     },
     {
       "slot": "base0D",
@@ -141,7 +141,7 @@
         95,
         128
       ],
-      "role": "Лазурит: информация, шкала Beat (pan)"
+      "role": "Lapis: information, Beat scale (pan)"
     },
     {
       "slot": "base0E",
@@ -151,7 +151,7 @@
         116,
         64
       ],
-      "role": "Сердолик: активная позиция (pol)"
+      "role": "Carnelian: active position (pol)"
     },
     {
       "slot": "base0F",
@@ -161,7 +161,7 @@
         63,
         52
       ],
-      "role": "Киноварь глубокая: запись, опасность"
+      "role": "Deep vermilion: recording, danger"
     },
     {
       "slot": "base10",
@@ -171,7 +171,7 @@
         30,
         28
       ],
-      "role": "Состояние hover для поверхностей"
+      "role": "Hover state for surfaces"
     },
     {
       "slot": "base11",
@@ -181,7 +181,7 @@
         42,
         39
       ],
-      "role": "Состояние pressed / утопленная поверхность"
+      "role": "Pressed state / sunken surface"
     },
     {
       "slot": "base12",
@@ -191,7 +191,7 @@
         94,
         87
       ],
-      "role": "Граница усиленная (на hover/фокусе)"
+      "role": "Strengthened border (on hover/focus)"
     },
     {
       "slot": "base13",
@@ -201,7 +201,7 @@
         125,
         116
       ],
-      "role": "Граница светлая, делители внутри панели"
+      "role": "Light border, dividers inside a panel"
     },
     {
       "slot": "base14",
@@ -211,7 +211,7 @@
         184,
         143
       ],
-      "role": "Латунь светлая: верхняя кромка, блик"
+      "role": "Light brass: top edge, highlight"
     },
     {
       "slot": "base15",
@@ -221,7 +221,7 @@
         107,
         82
       ],
-      "role": "Малахит: OK / включено"
+      "role": "Malachite: OK / on"
     },
     {
       "slot": "base16",
@@ -231,7 +231,7 @@
         25,
         23
       ],
-      "role": "Тёмный текст поверх светлого металла"
+      "role": "Dark text over light metal"
     },
     {
       "slot": "base17",
@@ -241,7 +241,7 @@
         0,
         0
       ],
-      "role": "Тень (использовать только с альфой, не рисовать в спрайтах)"
+      "role": "Shadow (use with alpha only, never painted into sprites)"
     },
     {
       "slot": "base18",
@@ -251,7 +251,7 @@
         41,
         37
       ],
-      "role": "Эмаль корпуса: тёплая, слегка желтоватая, матовая"
+      "role": "Case enamel: warm, slightly yellowish, matte"
     },
     {
       "slot": "base19",
@@ -261,7 +261,7 @@
         205,
         178
       ],
-      "role": "Кость пожелтевшая: гравированные надписи, риски, шкалы"
+      "role": "Yellowed bone: engraved lettering, tick marks, scales"
     },
     {
       "slot": "base1A",
@@ -271,7 +271,7 @@
         106,
         82
       ],
-      "role": "Патина медная: потёртые кромки, латунные детали"
+      "role": "Copper patina: worn edges, brass parts"
     },
     {
       "slot": "base1B",
@@ -281,7 +281,7 @@
         127,
         106
       ],
-      "role": "Патина зелёная (вердигри): окислы на меди и латуни"
+      "role": "Green patina (verdigris): oxides on copper and brass"
     },
     {
       "slot": "base1C",
@@ -291,7 +291,7 @@
         31,
         28
       ],
-      "role": "Гравировка: тёмный штрих внутри металла"
+      "role": "Engraving: dark stroke inside metal"
     },
     {
       "slot": "base1D",
@@ -301,7 +301,7 @@
         79,
         58
       ],
-      "role": "Оксид/ржавчина: редкие пятна на стали"
+      "role": "Oxide/rust: rare spots on steel"
     },
     {
       "slot": "base1E",
@@ -311,7 +311,7 @@
         179,
         164
       ],
-      "role": "Старый кафель: светлый, с трещинами в кракелюре"
+      "role": "Old tile: light, with craquelure cracks"
     },
     {
       "slot": "base1F",
@@ -321,7 +321,7 @@
         201,
         184
       ],
-      "role": "Кафель подсвеченный: блик по глазури"
+      "role": "Lit tile: highlight along the glaze"
     },
     {
       "slot": "base20",
@@ -331,7 +331,7 @@
         135,
         120
       ],
-      "role": "Кафель в тени: шов, скол глазури"
+      "role": "Tile in shadow: seam, chipped glaze"
     },
     {
       "slot": "base21",
@@ -341,7 +341,7 @@
         86,
         67
       ],
-      "role": "Выделанная кожа: тёмная, тёплая, матовая"
+      "role": "Finished leather: dark, warm, matte"
     },
     {
       "slot": "base22",
@@ -351,7 +351,7 @@
         111,
         86
       ],
-      "role": "Кожа на свету: прошва, потёртый край"
+      "role": "Leather in light: stitching, worn edge"
     },
     {
       "slot": "base23",
@@ -361,7 +361,7 @@
         43,
         32
       ],
-      "role": "Кожа в тени: строчка, глубина"
+      "role": "Leather in shadow: seam line, depth"
     },
     {
       "slot": "base24",
@@ -371,7 +371,7 @@
         36,
         27
       ],
-      "role": "Тёмное дерево: ровная поверхность без текстуры"
+      "role": "Dark wood: even surface without grain"
     },
     {
       "slot": "base25",
@@ -381,7 +381,7 @@
         51,
         42
       ],
-      "role": "Дерево на свету: кромка, фаска"
+      "role": "Wood in light: edge, bevel"
     },
     {
       "slot": "base26",
@@ -391,7 +391,7 @@
         24,
         19
       ],
-      "role": "Дерево в тени: стык, паз"
+      "role": "Wood in shadow: joint, groove"
     },
     {
       "slot": "base27",
@@ -401,7 +401,7 @@
         83,
         79
       ],
-      "role": "Нефрит/малахит: камень включённого состояния"
+      "role": "Jade/malachite: stone of the on state"
     },
     {
       "slot": "base28",
@@ -411,7 +411,7 @@
         74,
         94
       ],
-      "role": "Дымчатый аметист: камень информации"
+      "role": "Smoky amethyst: stone of information"
     },
     {
       "slot": "base29",
@@ -421,7 +421,7 @@
         74,
         58
       ],
-      "role": "Бронза: потемневшая, с зелёным крапом"
+      "role": "Bronze: darkened, with green speckles"
     }
   ]
 }
