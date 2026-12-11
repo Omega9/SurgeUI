@@ -477,6 +477,15 @@ juce::File ThemeManager::themesRoot()
         auto dir = base.getChildFile ("themes");
         if (dir.isDirectory())
             return dir;
+
+        // macOS app bundle: a bundle's Resources folder is the only place that
+        // may hold plain data. Anything dropped into Contents/MacOS is treated
+        // as nested code and makes the signature fail, so themes live in
+        // Contents/Resources and are searched for here.
+        auto inBundle = base.getChildFile ("Contents").getChildFile ("Resources")
+                            .getChildFile ("themes");
+        if (inBundle.isDirectory())
+            return inBundle;
     }
 
     // Started from a file manager: the working directory can be anywhere
