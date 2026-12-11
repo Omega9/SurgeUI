@@ -50,6 +50,20 @@ plugin, not only in the demo:
    framework, author, link, plugin-specific extra lines.
 3. One and the same mark in the header and in About: no second image is drawn.
 
+## Before serious operations
+
+A commit or a backup comes BEFORE the work, not after it.
+
+- Any operation that rewrites more than a couple of lines, cuts a block out
+  of a file, migrates a component to another type or touches several files:
+  commit first and verify with `git status` that the tree is clean.
+- A project without git gets a `tar` archive next to it (or `git init` plus a
+  first commit). `~/GIT/Autophony` has no repository today, so it is the
+  first place where this rule must be applied by hand.
+- After the edit, check that the file still contains the functions it had
+  before: `grep -c` for each removed declaration is cheaper than rebuilding
+  a plugin whose constructor was deleted by a careless range cut.
+
 ## Build and verification
 
 - CMake: `/home/omega9/.local/bin/cmake`, not the system `/usr/bin/cmake`.
