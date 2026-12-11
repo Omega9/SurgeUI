@@ -15,12 +15,12 @@ AboutCard::Info::Info()
 }
 
 // ------------------------------------------------------------------ helpers
-// The plate is read next to the header, so it uses the header's scale rather
-// than a small card default: the title is the plugin name at the same size as
-// in the window, and the body is readable without leaning in.
+// Название в About — ТО ЖЕ, что в шапке: тот же вызов и та же высота блока,
+// поэтому кегль совпадает сам собой. Раньше здесь стоял свой размер (44),
+// и карточка выглядела мельче заголовка окна.
 static juce::Font aboutTitleFont (const Theme& t)
 {
-    return t.font ("title", 44.0f, true);
+    return Defaults::titleFontFor (HIG::titleHeight, t);
 }
 
 static juce::Font aboutBodyFont (const Theme& t)
@@ -186,12 +186,26 @@ void AboutCard::layoutContent (juce::Rectangle<int> area)
 {
     // Логотип и название в одной строке (ideas/0017): знак слева, крупное
     // имя справа. Высота строки задаётся логотипом, а не шрифтом.
-    const int headH = juce::jmax (84, (int) title.getFont().getHeight() + 18);
-    auto head = area.removeFromTop (headH);
-    logoArea = head.removeFromLeft (headH).reduced (2);
-    head.removeFromLeft (10);
-    title.setBounds (head);
-    area.removeFromTop (10);
+    if (info.brand)
+    {
+        // The header's own block, at the header's height: one routine, one
+        // result. The label underneath would only be a second approximation.
+        const int headH = juce::jmax (76, (int) title.getFont().getHeight() + 18);
+        brandArea = area.removeFromTop (headH).toFloat();
+        logoArea = {};
+        title.setVisible (false);
+        area.removeFromTop (10);
+    }
+    else
+    {
+        const int headH = juce::jmax (84, (int) title.getFont().getHeight() + 18);
+        auto head = area.removeFromTop (headH);
+        logoArea = head.removeFromLeft (headH).reduced (2);
+        head.removeFromLeft (10);
+        title.setVisible (true);
+        title.setBounds (head);
+        area.removeFromTop (10);
+    }
 
     // Text grows with, but never eats, the room the added rows need.
     int wanted = 0;
@@ -233,9 +247,16 @@ bool AboutCard::handleClick (const juce::Point<int>& p)
 
 void AboutCard::paintContent (juce::Graphics& g)
 {
-    // Знак тот же, что в шапке: один образ на плагин, не два разных.
-    if (! logoArea.isEmpty())
+    // Знак тот же, что в шапке: либо её собственный блок, либо знак темы.
+    if (info.brand)
+    {
+        if (! brandArea.isEmpty())
+            info.brand (g, brandArea);
+    }
+    else if (! logoArea.isEmpty())
+    {
         Logo::draw (g, logoArea.toFloat(), theme, logoImage);
+    }
 
     // Links are drawn here: a Label would take the click that the card needs
     // to decide between "open link" and "close card".

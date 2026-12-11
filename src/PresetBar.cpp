@@ -94,17 +94,25 @@ void PresetBar::setShowSaveExport (bool shouldShow)
     resized();
 }
 
+void PresetBar::setShowExport (bool shouldShow)
+{
+    if (showExport == shouldShow) return;
+    showExport = shouldShow;
+    exp.setVisible (shouldShow);
+    resized();
+}
+
 void PresetBar::resized()
 {
     auto r = getLocalBounds();
     // Одна плитка на обе стрелки: 52 px, половины по 26.
     step.setBounds (r.removeFromLeft (52).reduced (1));
 
-    if (showSaveExport)
-    {
+    if (showExport)
         exp.setBounds (r.removeFromRight (52).reduced (2, 1));
+
+    if (showSaveExport)
         save.setBounds (r.removeFromRight (64).reduced (2, 1));
-    }
     const auto boxRect = r.reduced (4, 1);
     box.setBounds (boxRect);
 

@@ -42,6 +42,12 @@ public:
             and the About plate must never show two different marks. */
         juce::Image logo;
 
+        /** Optional brand block: draws the mark and the name in one go.
+            A plugin whose header is one custom routine hands the same routine
+            here, so the card cannot approximate the header — it repeats it
+            exactly, at the same size and with the same lettering. */
+        std::function<void (juce::Graphics&, juce::Rectangle<float>)> brand;
+
         /** Defaults read from the build, so a plugin that sets only `name`
             still shows a correct version and framework. */
         Info();
@@ -96,6 +102,7 @@ private:
     Info info;
     juce::Label title, body;
     juce::Rectangle<int> logoArea;
+    juce::Rectangle<float> brandArea;
     juce::Image logoImage;
     juce::StringArray extraLines;
     std::vector<Row> rows;

@@ -450,6 +450,16 @@ juce::File ThemeManager::themesRoot()
     if (auto* fromEnv = std::getenv ("SURGEUI_THEMES"))
         return juce::File (juce::String::fromUTF8 (fromEnv));
 
+    // Build-time theme folder. A plugin binary has no themes next to it, and
+    // an installed plugin would otherwise offer a single built-in theme.
+   #ifdef SURGEUI_THEMES_DIR
+    {
+        juce::File built (SURGEUI_THEMES_DIR);
+        if (built.isDirectory())
+            return built;
+    }
+   #endif
+
     // Рядом с приложением: <exe>/themes.
     // currentExecutableFile в некоторых сборках указывает не туда, поэтому
     // проверяем несколько кандидатов и берём первый реально существующий:
@@ -497,6 +507,16 @@ void ThemeManager::rescan()
 {
     themes.clearQuick();
     themes.add (Theme::defaultTheme());
+
+    // Themes the library carries itself. A plugin ships no themes folder, so
+    // without these the settings plate would offer a single entry.
+    {
+        auto builtIn = Theme::originalTheme();
+        bool duplicate = false;
+        for (const auto& t : themes)
+            if (t.name.equalsIgnoreCase (builtIn.name)) { duplicate = true; break; }
+        if (! duplicate) themes.add (builtIn);
+    }
 
     auto root = themesRoot();
     juce::Logger::writeToLog ("themes root: " + root.getFullPathName()
@@ -553,7 +573,10 @@ void ThemeManager::rescan()
                                 t.fallbackImagePaths[prop.name.toString()] =
                                     prop.value.toString();
 
-            themes.add (t);
+            bool replaced = false;
+            for (auto& existing : themes)
+                if (existing.name.equalsIgnoreCase (t.name)) { existing = t; replaced = true; break; }
+            if (! replaced) themes.add (t);
         }
     }
     juce::Logger::writeToLog ("themes found: " + juce::String (themes.size()));

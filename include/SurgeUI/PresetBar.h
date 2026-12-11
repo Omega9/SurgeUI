@@ -44,12 +44,17 @@ public:
         action is not offered twice on one screen. */
     void setShowSaveExport (bool shouldShow);
 
+    /** Hides only the export button, keeping SAVE. A plugin that exports
+        through its own plate still keeps the quick save. */
+    void setShowExport (bool shouldShow);
+
     bool isShowingSaveExport() const noexcept { return showSaveExport; }
 
 private:
 
     PresetManager& presets;
     bool showSaveExport = true;
+    bool showExport = true;
     Theme theme = Theme::defaultTheme();
     /** Обе стрелки — одна плитка с двумя половинами: порядок «назад / вперёд»
         задаёт сам компонент, а не то, с какого края считает раскладка. */

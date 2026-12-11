@@ -73,6 +73,7 @@ target_link_libraries(SurgeUI PUBLIC
           juce::juce_recommended_warning_flags
           juce::juce_recommended_lto_flags)
 target_compile_definitions(SurgeUI PUBLIC
+  SURGEUI_THEMES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/themes"
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
   JUCE_DISPLAY_SPLASH_SCREEN=0
