@@ -1,19 +1,19 @@
-# SurgeUI — библиотека UI для плагинов на JUCE
+# SurgeUI — a UI library for JUCE plugins
 
-Общая библиотека интерфейса: контроль ввода, привязка параметров,
-форматирование значений, раскладка, тема, состояние, анимации и standalone-демо.
+Shared interface library: input handling, parameter binding, value formatting,
+layout, theme, state, animations and a standalone demo.
 
-| каталог | что там |
+| directory | what lives there |
 |---|---|
-| `include/SurgeUI/` | публичный заголовочный API |
-| `src/` | реализация |
-| `demo/` | standalone JUCE-приложение для демонстрации всех элементов |
-| `reference/` | исходники TrePan и Discord Memory как эталон поведения |
-| `theme/` | палитры (A Clinical, B Mineral, C Lab) и генератор набора |
-| `brief/`, `palette/` | брифы и базовая палитра |
-| `docs/` | конспект API и правила использования |
+| `include/SurgeUI/` | public header API |
+| `src/` | implementation |
+| `demo/` | standalone JUCE application demonstrating every element |
+| `reference/` | TrePan and Discord Memory sources as the behaviour reference |
+| `themes/` | palettes (A Clinical, B Mineral, C Lab) and the set generator |
+| `brief/`, `palette/` | design briefs and the base palette |
+| `docs/` | API notes and usage rules |
 
-## Сборка
+## Build
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -21,5 +21,5 @@ cmake --build build -j
 ./build/SurgeUIDemo_artefacts/Release/SurgeUIDemo
 ```
 
-JUCE берётся из локального проекта или скачивается FetchContent
-(см. `CMakeLists.txt`).
+JUCE is taken from a local checkout or fetched with FetchContent
+(see `CMakeLists.txt`).

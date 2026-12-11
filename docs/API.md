@@ -1,25 +1,26 @@
-# SurgeUI — конспект API на один экран
+# SurgeUI — the API on one screen
 
-Библиотека закрывает то, чего нет в TrePan и Discord Memory: привязку
-параметров, форматирование, раскладку, тему, состояние и анимацию.
-Внешний вид (LookAndFeel) перенесён из TrePan без изменений.
+The library covers what TrePan and Discord Memory lacked: parameter binding,
+formatting, layout, theme, state and animation. The look (LookAndFeel) is
+carried over from TrePan unchanged.
 
-## 1. Привязка параметров — `SurgeUI/ParameterBinder.h`
+## 1. Parameter binding — `SurgeUI/ParameterBinder.h`
 
 ```cpp
-surge::ParameterBinder binder (apvts, "tremDepth");      // по ID параметра
+surge::ParameterBinder binder (apvts, "tremDepth");      // by parameter ID
 binder.attach (knob);                                     // juce::Slider
-binder.attach (knob, surge::ValueFormat::percent());      // с форматированием
+binder.attach (knob, surge::ValueFormat::percent());      // with formatting
 binder.attach (toggleButton);                             // juce::Button
 binder.attach (combo, { "Sine", "Triangle", "Square" });  // juce::ComboBox
 binder.resetToDefault();                                  // double-click / R
 ```
 
-Что даёт: двустороннюю синхронизацию, `beginChangeGesture`/`endChangeGesture`
-для хоста, форматирование текста в поле, парсинг введённого значения,
-откат по double-click. Ручной `setValueNotifyingHost` в редакторе больше не нужен.
+What it gives: two-way synchronisation, `beginChangeGesture`/`endChangeGesture`
+for the host, text formatting in the field, parsing of the entered value, and
+reset on double-click. A manual `setValueNotifyingHost` in the editor is no
+longer needed.
 
-## 2. Форматирование — `SurgeUI/ValueFormat.h`
+## 2. Formatting — `SurgeUI/ValueFormat.h`
 
 ```cpp
 ValueFormat::percent (100.0)   // "42 %"
@@ -29,10 +30,10 @@ ValueFormat::division()        // "1/8", "1/16", "8/1"
 ValueFormat::note()            // "C#3"
 ```
 
-`format(v)`, `parse(text, v)`, `maxChars()` — последний нужен, чтобы цифровые
-показания не «прыгали» по ширине.
+`format(v)`, `parse(text, v)`, `maxChars()` — the last one keeps a numeric readout
+from changing width as the value changes.
 
-## 3. Тема — `SurgeUI/Theme.h`
+## 3. Theme — `SurgeUI/Theme.h`
 
 ```cpp
 surge::ThemeManager::get().setTheme (surge::Theme::mineral());
@@ -40,70 +41,70 @@ surge::ThemeManager::get().setThemeByName ("A");          // A / B / C
 surge::ThemeManager::get().add (myComponent);             // ThemeAware*
 ```
 
-Компонент реализует `surge::ThemeAware::applyTheme(const Theme&)` и получает
-все 26 токенов. Никаких констант в коде.
+A component implements `surge::ThemeAware::applyTheme(const Theme&)` and
+receives all 26 tokens. No constants in the code.
 
-## 4. Раскладка — `SurgeUI/Layout.h`
+## 4. Layout — `SurgeUI/Layout.h`
 
 ```cpp
 surge::ZoneLayout layout;
 layout.setBaseSize (1180, 760);
 layout.declare ("header", { 76, 76, 0 });          // min, max, weight
 layout.declare ("stage",  { 110, 160, 0 });
-layout.declare ("content",{ 0, 0, 1 });            // вес: забирает остаток
+layout.declare ("content",{ 0, 0, 1 });            // weight: takes the rest
 layout.recompute (getLocalBounds());
 auto r = layout["stage"];                           // Rectangle<int>
 ```
 
-Зоны фиксированные, содержимое внутри — `juce::FlexBox`/`juce::Grid`.
-`getScale()` даёт коэффициент масштаба от базового размера.
+Zones are fixed, their contents use `juce::FlexBox`/`juce::Grid`.
+`getScale()` returns the scale factor relative to the base size.
 
-`surge::FocusGroup` — обход Tab и стрелки (шаг / PageUp-Down / R для сброса).
+`surge::FocusGroup` — Tab order and arrow keys (step / PageUp-Down / R to reset).
 
-## 5. Состояние — `SurgeUI/StateStore.h`
+## 5. State — `SurgeUI/StateStore.h`
 
 ```cpp
-StateStore st = StateStore::fromValueTree (tree);   // с версией схемы
+StateStore st = StateStore::fromValueTree (tree);   // with a schema version
 st.setThemeName ("B · Mineral");
 st.setSectionOpen (2, true);
-auto tree = st.toValueTree();                        // в getStateInformation
+auto tree = st.toValueTree();                        // into getStateInformation
 ```
 
-Хранит: тему, размер окна, раскрытые секции. Старые файлы читаются с
-умолчаниями, новые поля игнорируются старым кодом.
+Stores: theme, window size, expanded sections. Older files are read with
+defaults, new fields are ignored by older code.
 
-## 6. Анимация — `SurgeUI/AnimatedKnob.h`
+## 6. Animation — `SurgeUI/AnimatedKnob.h`
 
 ```cpp
 AnimatedKnob knob;
-knob.tick (1.0 / 30.0);            // из Timer ×30 Гц
-knob.setAutomationAmount (1.0f);   // внешнее кольцо, когда параметр автоматизируется
+knob.tick (1.0 / 30.0);            // from a 30 Hz Timer
+knob.setAutomationAmount (1.0f);   // outer ring while the parameter is automated
 ```
 
-Указатель доезжает до значения плавно, а не прыгает; есть кольцо
-«touched», рамка фокуса и обводка при перетаскивании.
+The pointer glides to the value instead of jumping; there is a "touched" ring,
+a focus frame and an outline while dragging.
 
 ## 7. LookAndFeel — `SurgeUI/SurgeLookAndFeel.h`
 
-Рисует ручку, тумблер, кнопку, комбобокс, тултип и пластину так же, как
-TrePan, но цвета берёт из активной темы. `Metrics` — единые размеры
-(толщина дуги, радиус пластины, высота шапки).
+Paints the knob, toggle, button, combo box, tooltip and plate the way TrePan
+does, but takes colours from the active theme. `Metrics` holds the shared sizes
+(arc thickness, plate radius, header height).
 
-## 7a. Шаблон — `SurgeUI/Defaults.h`, `CardOverlay.h`, `DiceButton.h`, `ABCompare.h`
+## 7a. Template — `SurgeUI/Defaults.h`, `CardOverlay.h`, `DiceButton.h`, `ABCompare.h`
 
-Демо — образец для всех следующих плагинов. Метрики шапки и заголовка
-живут в `Defaults` (`titleArea()`, `titleFontFor()`, `headerButton()`);
-плашки наследуют `CardOverlay`; `DiceButton` и `ABCompare` — общие
-компоненты, а не код демо. Полные правила, дерево решений и чек-лист
-нового плагина — в `docs/TEMPLATE.md`.
+The demo is the sample for every next plugin. Header and title metrics live in
+`Defaults` (`titleArea()`, `titleFontFor()`, `headerButton()`); plates inherit
+`CardOverlay`; `DiceButton` and `ABCompare` are shared components, not demo
+code. The full rules, the decision tree and the new-plugin checklist are in
+`docs/TEMPLATE.md`.
 
-## 8. Демо — `demo/Main.cpp`
+## 8. Demo — `demo/Main.cpp`
 
-Standalone-окно: три секции с ручками, тумблерами, комбобоксами,
-слайдерами, кнопками RESET/DICE/?, переключатель темы, тултипы,
-окно About, клавиатура.
+A standalone window: three sections with knobs, toggles, combo boxes, sliders,
+RESET/DICE/? buttons, a theme switcher, tooltips, an About window and a
+keyboard.
 
-Сборка и запуск:
+Build and run:
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -111,8 +112,8 @@ cmake --build build -j
 ./build/SurgeUIDemo_artefacts/Release/SurgeUIDemo
 ```
 
-## 9. Тесты
+## 9. Tests
 
-Для регрессий: проверка форматирования на границах, синхронизации
-`ParameterBinder` в обе стороны и раскладки в заданных размерах —
-всё запускается без DAW. Сейчас не реализовано; следующий шаг.
+For regressions: formatting at the boundaries, two-way `ParameterBinder`
+synchronisation and layout at given sizes — all runnable without a DAW.
+Not implemented yet; the next step.

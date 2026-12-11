@@ -1,24 +1,24 @@
-# SurgeUI — правила шаблона
+# SurgeUI — template rules
 
-Демо — не отдельное приложение, а образец, от которого начинается каждый
-следующий плагин. Всё, что видно в демо (шапка, заголовок, кнопки, плашки),
-должно браться из библиотеки, а не копироваться в новый проект.
+The demo is not a separate application: it is the sample every next plugin
+starts from. Everything visible in the demo (header, title, buttons, plates)
+must come from the library, not be copied into a new project.
 
-## 1. Откуда брать цифры — `SurgeUI/Defaults.h`
+## 1. Where the numbers come from — `SurgeUI/Defaults.h`
 
-Все метрики шапки и плашек живут в одном месте. В редакторе плагина не
-должно быть магических чисел вида `24`, `40`, `28`.
+Every metric of the header and the plates lives in one place. A plugin editor
+must not contain magic numbers such as `24`, `40`, `28`.
 
-| Что | Значение |
+| What | Value |
 |---|---|
-| Высота шапки `headerHeight` | 96 |
-| Отступ шапки `headerPadding` | 24 |
-| Квадратная кнопка `buttonSize` × `buttonGap` | 40 × 8 |
-| Вертикальный отступ кнопок `buttonInsetY` | 28 |
-| Блок заголовка `titleX, titleY, titleWidth, titleHeight` | 24, 4, 380, 88 |
-| Шрифт заголовка `titleFontFor()` | DejaVu Serif Bold, `clamp(30, 50, h·0.72)` |
-| Подзаголовок | 12 pt, строка 16, прижат к низу шапки минус 26 |
-| Плашка `cardWidth` / `cardMinWidth` | 460 / 360 |
+| Header height `headerHeight` | 96 |
+| Header padding `headerPadding` | 24 |
+| Square button `buttonSize` × `buttonGap` | 40 × 8 |
+| Vertical button inset `buttonInsetY` | 28 |
+| Title block `titleX, titleY, titleWidth, titleHeight` | 24, 4, 380, 88 |
+| Title font `titleFontFor()` | DejaVu Serif Bold, `clamp(30, 50, h·0.72)` |
+| Subtitle | 12 pt, 16 line box, pinned 26 px above the header bottom |
+| Plate `cardWidth` / `cardMinWidth` | 460 / 360 |
 
 ```cpp
 titleArea = surge::Defaults::titleArea();
@@ -27,16 +27,16 @@ helpButton->setBounds (surge::Defaults::headerButton (getWidth(), 0));
 diceButton->setBounds (surge::Defaults::headerButton (getWidth(), 1));
 ```
 
-Правый край шапки считается от правого края окна: индекс 0 — ближайшая
-к краю кнопка, каждый следующий шаг — `buttonSize + buttonGap`. Кнопки в
-шапке всегда квадратные и одного размера (`DICE` и `?` в том числе).
+The right edge of the header is measured from the window edge: index 0 is the
+button closest to the edge, every next step is `buttonSize + buttonGap`.
+Header buttons are always square and of one size (`DICE` and `?` included).
 
-## 1a. Настройки — `SurgeUI/SettingsButton.h`
+## 1a. Settings — `SurgeUI/SettingsButton.h`
 
-Все настройки плагина (тема, режимы, диагностика) живут в одном меню
-шестерёнки в правом углу шапки. Кнопка рисует металлическую шестерню
-через `SurgeLookAndFeel::buttonPlate()` и владеет только меню; содержимое
-и реакция — у плагина.
+Every plugin setting (theme, modes, diagnostics) lives in one gear menu in the
+right corner of the header. The button paints a metal gear through
+`SurgeLookAndFeel::buttonPlate()` and owns only the menu; the contents and the
+reaction belong to the plugin.
 
 ```cpp
 auto* gear = new surge::SettingsButton();
@@ -45,22 +45,23 @@ gear->onResult = [this] (int id) { applySetting (id); };
 gear->setBounds (surge::Defaults::headerButton (getWidth(), 0));
 ```
 
-Порядок шапки справа налево: **шестерёнка (0), `?` (1), DICE (2), A>B (3)**.
-A>B стоит в шапке и шире на две кнопки: `buttonSize * 2 + buttonGap`.
+Header order from right to left: **gear (0), `?` (1), DICE (2), A>B (3)**.
+A>B sits in the header and is two buttons wide: `buttonSize * 2 + buttonGap`.
 
-## 2. Плашки — `SurgeUI/CardOverlay.h`
+## 2. Plates — `SurgeUI/CardOverlay.h`
 
-Любая плашка (About, Help, будущие) — подкласс `CardOverlay`. Базовый
-класс рисует рамку по теме, держит внутренние отступы и обрабатывает клик.
+Any plate (About, Help, future ones) is a `CardOverlay` subclass. The base
+class paints the frame from the theme, keeps the inner padding and handles
+clicks.
 
 ```cpp
 class HelpCard : public surge::CardOverlay
 {
 public:
-    HelpCard() : CardOverlay ("Help") { /* метки, setInterceptsMouseClicks(false) */ }
+    HelpCard() : CardOverlay ("Help") { /* labels, setInterceptsMouseClicks(false) */ }
 
 protected:
-    void layoutContent (juce::Rectangle<int> area) override { /* раскладка внутри */ }
+    void layoutContent (juce::Rectangle<int> area) override { /* inner layout */ }
     bool handleClick (const juce::Point<int>& p) override
     {
         if (link.getBounds().contains (p)) { openUrl(); return true; }
@@ -69,23 +70,23 @@ protected:
 };
 ```
 
-Правила одинаковы для всех:
+The rules are the same for all of them:
 
-1. Клик по карточке закрывает её (`onClose`), если `handleClick` не поглотил клик.
-2. Клик вне карточки — забота редактора: `mouseUp` вызывает `closeAllCards()`,
-   поэтому карточка не может «вспыхнуть и остаться».
-3. Пока открыта любая карточка, редактор не реагирует на свои клики вроде
-   заголовка; `Esc` закрывает любую карточку.
-4. Показ — только через `card->showIn (editor, -1, height)`; размеры и
-   центровка не дублируются в плагине.
-5. Текст внутри — `juce::Label` с `setInterceptsMouseClicks (false, false)`,
-   иначе метка съест клик и карточка не закроется.
+1. A click on the card closes it (`onClose`) unless `handleClick` swallowed it.
+2. A click outside the card is the editor's business: `mouseUp` calls
+   `closeAllCards()`, so a card can never "flash and stay".
+3. While any card is open the editor ignores its own clicks such as the title;
+   `Esc` closes any card.
+4. Showing — only through `card->showIn (editor, -1, height)`; sizes and
+   centring are never duplicated in the plugin.
+5. Text inside is a `juce::Label` with `setInterceptsMouseClicks (false, false)`,
+   otherwise the label eats the click and the card will not close.
 
-## 3. Кнопка DICE — `SurgeUI/DiceButton.h`
+## 3. DICE button — `SurgeUI/DiceButton.h`
 
-Один класс на все плагины: левый клик = новый бросок (владелец рандомит,
-`DiceButton` только показывает грань), правый клик = отмена последнего
-броска через `onCancel`. Внешний вид грани совпадает везде.
+One class for every plugin: left click = a new roll (the owner randomises,
+`DiceButton` only shows the face), right click = cancel the last roll through
+`onCancel`. The face looks the same everywhere.
 
 ```cpp
 auto* dice = new surge::DiceButton();
@@ -95,99 +96,99 @@ dice->onCancel   = [this] { undoLlastRandomise(); };
 
 ## 4. A/B — `SurgeUI/ABCompare.h`
 
-Три зоны в одном фрейме `[A] [>] [B]`; `zonesFor()` общий для отрисовки
-и мыши, поэтому попадания не расходятся с картинкой. `onSelect(slot)` —
-выбор слота, `onCopy()` — перенос активного слота в другой.
+Three zones in one frame `[A] [>] [B]`; `zonesFor()` is shared by painting and
+hit testing, so clicks never disagree with the picture. `onSelect(slot)` picks
+a slot, `onCopy()` moves the active slot into the other one.
 
-## 5. Тема
+## 5. Theme
 
-Цвета берутся только из `ThemeManager::get().getTheme()`; компонент,
-которому нужна перекраска на лету, реализует `ThemeAware`. В демо
-выбрана `Theme::clinical()` — с неё начинается новый плагин.
+Colours come only from `ThemeManager::get().getTheme()`; a component that needs
+to repaint on a theme change implements `ThemeAware`. The demo uses
+`Theme::clinical()` — a new plugin starts from it.
 
-## 5a. Сетка и layout.json — `SurgeUI/Grid.h`, `SurgeUI/LayoutStore.h`
+## 5a. Grid and layout.json — `SurgeUI/Grid.h`, `SurgeUI/LayoutStore.h`
 
-Вся геометрия кратна сетке **8 px** (`Grid::cell`). В коде — `Grid::snap()`,
-`Grid::cells()`, `Grid::onGrid()`; в файле — координаты **в ячейках**, чтобы
-окно на любом DPI держало один ритм.
+All geometry is a multiple of the **8 px** grid (`Grid::cell`). In code:
+`Grid::snap()`, `Grid::cells()`, `Grid::onGrid()`; in the file: coordinates
+**in cells**, so the window keeps one rhythm at any DPI.
 
 ```cpp
 surge::LayoutStore layout { "layout.json" };
-layout.load();                                   // нет файла — берутся значения из кода
+layout.load();                                   // no file — the compiled values are used
 auto r = layout.get ("header.settings", defaultRect);
 layout.set ("header.settings", r);
-layout.save();                                   // пишет {"grid":8,"items":[{"name":…,"cells":[…]}]}
-layout.offGridItems();                           // проверка перед экспортом и в тестах
+layout.save();                                   // writes {"grid":8,"items":[{"name":…,"cells":[…]}]}
+layout.offGridItems();                           // check before export and in tests
 ```
 
-Правила шапки на сетке: кнопка 5 cells (40), зазор 1 cell (8), разрыв
-между группами 2 cells (16), правый край на линии сетки. Пара UNDO/REDO
-идёт через 1 cell, от DICE — через 2 cells.
+Header rules on the grid: a button is 5 cells (40), the gap is 1 cell (8), the
+break between groups is 2 cells (16), the right edge sits on a grid line. The
+UNDO/REDO pair is separated by 1 cell, from DICE by 2 cells.
 
-## 5b. HTML-редактор раскладки — `SurgeUI/LayoutHtml.h`
+## 5b. HTML layout editor — `SurgeUI/LayoutHtml.h`
 
-Стандартный способ проектировать интерфейс: страница в браузере из тех же
-чисел, что читает `resized()`. Ничего устанавливать не нужно, плагин при
-этом не обязан быть запущен.
+The standard way to design the interface: a page in the browser built from the
+same numbers `resized()` reads. Nothing to install, and the plugin does not
+have to be running.
 
 ```cpp
 std::vector<surge::LayoutHtmlItem> items;
 
 surge::LayoutHtmlItem it;
-it.name = "scale";          // ключ модели
+it.name = "scale";          // model key
 it.kind = "block";          // block | knob | label | tab | panel
 it.caption = it.text = "scale";
-it.fallback = dial.getBounds();   // реальные размеры из редактора
+it.fallback = dial.getBounds();   // real sizes taken from the editor
 items.push_back (it);
 
 surge::LayoutHtml::writeFile (path, items, { getWidth(), getHeight() },
                               surge::ThemeManager::get().getTheme(), "Autophony");
 ```
 
-Что умеет страница:
+What the page can do:
 
-- перетаскивать и **изменять размер** любого элемента, включая само окно
-  (уголок в правом нижнем углу сцены);
-- добавлять нефункциональные блоки, панели, вкладки и подписи —
+- drag and **resize** any element, the window included (the handle in the
+  bottom right corner of the stage);
+- add non-functional blocks, panels, tabs and captions —
   `+ block`, `+ panel`, `+ tabs`, `+ text`;
-- менять текст любого элемента и его кегль: поле **Text** в панели;
-- отдавать JSON (**Copy JSON**) и принимать его обратно (**Apply JSON**).
+- change the text of any element and its size: the **Text** field in the panel;
+- hand out JSON (**Copy JSON**) and take it back (**Apply JSON**).
 
-Обратный путь — тоже библиотечный:
+The way back is library code too:
 
 ```cpp
 surge::LayoutHtmlResult r;
-surge::LayoutHtml::parse (json, r);        // окно + все элементы с текстами
-surge::LayoutHtml::apply (json, layout);   // пишет в LayoutStore, возвращает число
+surge::LayoutHtml::parse (json, r);        // window + all elements with texts
+surge::LayoutHtml::apply (json, layout);   // writes into LayoutStore, returns a count
 juce::String t = surge::LayoutHtml::textOf (r, "title");
 ```
 
-`apply()` обновляет и `referenceWidth/Height` — окно, выставленное на
-странице, становится базовым размером. Тексты приходят вместе с
-геометрией, поэтому переименование заголовка на странице попадает в
-программу. Сетка — та же 8 px: всё, что двигается, квантуется по `Grid::cell`.
+`apply()` also updates `referenceWidth/Height` — a window set on the page
+becomes the base size. Texts travel with the geometry, so a title renamed on
+the page reaches the program. The grid is the same 8 px: everything that moves
+is quantised by `Grid::cell`.
 
-В демо: **Ctrl+клик** по шестерёнке пишет `surgeui-layout.html`.
-В Autophony — то же самое, `autophony-layout.html`.
+In the demo: **Ctrl+click** on the gear writes `surgeui-layout.html`.
+In Autophony the same thing writes `autophony-layout.html`.
 
-### Режим раскладки в демо
+### Layout mode in the demo
 
-`L` — включить/выключить. Поверх окна: сетка 8 px (мажорные линии через
-4 cells), рамки элементов шапки с координатами в ячейках, красная рамка —
-элемент не на сетке. Мышь тянет элементы шапки с квантованием по сетке,
-`Ctrl+Z` отменяет перемещение, кнопка **Export** на нижней полосе пишет
-`layout.json` в рабочий каталог демо.
+`L` toggles it. Over the window: an 8 px grid (major lines every 4 cells),
+frames of the header elements with their coordinates in cells, a red frame
+means the element is off the grid. The mouse drags header elements with grid
+snapping, `Ctrl+Z` undoes a move, the **Export** button on the bottom strip
+writes `layout.json` into the demo working directory.
 
-Новый плагин берёт этот `layout.json` как заготовку: меняет имена/значения,
-`resized()` читает файл, а тест проверяет `allOnGrid()` и отсутствие
-пересечений.
+A new plugin takes that `layout.json` as a starting point: renames names and
+values, `resized()` reads the file, and the test checks `allOnGrid()` and the
+absence of overlaps.
 
-## 6. Чек-лист нового плагина
+## 6. New plugin checklist
 
-- [ ] Шапка и заголовок — из `Defaults`, без своих чисел.
-- [ ] Кнопки шапки — `Defaults::headerButton`, все квадратные.
-- [ ] Randomise — `DiceButton`, отмена — правый клик.
-- [ ] Сравнение состояний — `ABCompare`.
-- [ ] Плашки — подкласс `CardOverlay`, закрытие через `closeAllCards()`.
-- [ ] Цвета — только из `Theme`; метки внутри плашек сквозные для мыши.
-- [ ] Все размеры и отступы кратны `Grid::cell`; раскладка проверена в режиме `L` и выгружена в `layout.json`.
+- [ ] Header and title come from `Defaults`, no numbers of your own.
+- [ ] Header buttons use `Defaults::headerButton`, all square.
+- [ ] Randomise uses `DiceButton`, cancel is a right click.
+- [ ] State comparison uses `ABCompare`.
+- [ ] Plates are `CardOverlay` subclasses, closing goes through `closeAllCards()`.
+- [ ] Colours come only from `Theme`; labels inside plates are transparent to the mouse.
+- [ ] Every size and gap is a multiple of `Grid::cell`; the layout is checked in `L` mode and exported to `layout.json`.

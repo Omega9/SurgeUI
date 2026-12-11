@@ -1,56 +1,58 @@
-# SurgeUI — правила работы
+# SurgeUI — working rules
 
-## Карточки идей
+## Idea cards
 
-Каталог `ideas/` — личные заметки пользователя и ассистента, в `.gitignore`.
+The `ideas/` directory holds the user's and the assistant's private notes and
+is listed in `.gitignore`.
 
-**Перед любой работой над UI (шапка, панели, плашки, темы, редактор
-раскладки, демо) — прочитать `ideas/_index.md`.** Это правило, а не
-пожелание: реплики в переписке сжимаются, карточки — нет. Именно из-за
-этого идеи терялись.
+**Before any UI work (header, panels, plates, themes, layout editor, demo),
+read `ideas/_index.md`.** This is a rule, not a preference: conversation turns
+get compacted, cards do not. That is exactly why ideas were lost before.
 
-Порядок:
-1. `ideas/_index.md` — таблица: id, идея, состояние, область.
-2. Прочитать карточки, относящиеся к задаче (по `area` и `state`).
-3. Если идея реализована и пользователь одобрил — `state: done`, дописать
-   `## Результат` (коммит, файлы) и перенести в `ideas/archive/`.
-4. Обновить `_index.md` после любого изменения состояния.
+Order of work:
+1. `ideas/_index.md` — a table: id, idea, state, area.
+2. Read the cards that belong to the task (by `area` and `state`).
+3. If the idea is implemented and the user approved it — `state: done`, append
+   `## Result` (commit, files) and move it to `ideas/archive/`.
+4. Update `_index.md` after any state change.
 
-**На каждый вопрос «что там с идеями» индекс пересобирается из файлов**, а
-не пересказывается по памяти: карточки могли измениться после последнего
-чтения, и устаревший индекс уже один раз скрыл две идеи (0014, 0015).
+**For every "where do the ideas stand" question the index is rebuilt from the
+files**, never retold from memory: cards may have changed since the last read,
+and a stale index already hid two ideas once (0014, 0015).
 
-## Создание новых карточек
+## Creating new cards
 
-Ассистент создаёт карточку **редко и только для существенной мысли**:
-изменение подхода, ограничение, найденное расхождение, идея, которую
-иначе потеряют. Не для мелочей вроде «переименовать переменную».
+The assistant creates a card **rarely and only for a substantial thought**: a
+change of approach, a constraint, a discovered discrepancy, an idea that would
+otherwise be lost. Not for trivia such as "rename a variable".
 
-Нумерация — следующий свободный id в индексе. Формат — как у существующих:
-YAML-шапка (`id`, `title`, `state`, `opened`, `from`, `area`) и разделы
-`## Идея`, `## Оценка`, `## Пробы`, `## Открытые вопросы`, `## Результат`.
+Numbering is the next free id in the index. The format follows the existing
+cards: a YAML header (`id`, `title`, `state`, `opened`, `from`, `area`) and the
+sections `## Idea`, `## Assessment`, `## Attempts`, `## Open questions`,
+`## Result`.
 
-`from: user` — мысль пользователя, `from: assistant` — моя. Различие
-важно: пользователь должен видеть, где его идея, а где мой пересказ.
+`from: user` marks the user's thought, `from: assistant` marks mine. The
+distinction matters: the user must see which idea is theirs and which is my
+retelling.
 
-## Идентичность плагина (обязательно для всех плагинов на SurgeUI)
+## Plugin identity (mandatory for every plugin built on SurgeUI)
 
-Регламент, согласованный с пользователем (идеи 0016, 0017). Выполняется в
-каждом плагине, а не только в демо:
+A regulation agreed with the user (ideas 0016, 0017). It is applied in every
+plugin, not only in the demo:
 
-1. **Шапка.** Слева, перед названием, — логотип плагина. Источник один:
-   `themes/<тема>/icons/logo` (png/svg); если файла нет, `Logo::draw` рисует
-   процедурный знак. Размер по высоте строки заголовка, пропорции
-   сохраняются, отступ до текста фиксированный. Ширина блока заголовка
-   уменьшается на ширину логотипа, чтобы не наехать на пресеты.
-2. **About.** Сверху тот же логотип, под ним название крупным кеглем темы
-   (`font("title", 30)`), затем прежние строки: описание, версия, фреймворк,
-   автор, ссылка, дополнительные строки плагина.
-3. Один и тот же знак в шапке и в About: второй образ не рисуется.
+1. **Header.** On the left, before the name, the plugin's logo. One source:
+   `themes/<theme>/icons/logo` (png/svg); if the file is missing, `Logo::draw`
+   paints a procedural mark. Sized by the height of the title row, aspect
+   preserved, a fixed gap to the text. The title block loses the logo's width so
+   it never runs into the presets.
+2. **About.** The same logo at the top, the name below it in the theme's large
+   size (`font("title", 30)`), then the usual lines: description, version,
+   framework, author, link, plugin-specific extra lines.
+3. One and the same mark in the header and in About: no second image is drawn.
 
-## Сборка и проверка
+## Build and verification
 
-- CMake: `/home/omega9/.local/bin/cmake`, не системный `/usr/bin/cmake`.
-- Демо: `./build/SurgeUIDemo_artefacts/Release/SurgeUIDemo`.
-- Снимки экрана и `hyprctl` по живой сессии пользователя **не трогать**:
-  в прошлый раз это уронило Hyprland. Проверка — логами и расчётом.
+- CMake: `/home/omega9/.local/bin/cmake`, not the system `/usr/bin/cmake`.
+- Demo: `./build/SurgeUIDemo_artefacts/Release/SurgeUIDemo`.
+- Do **not** take screenshots or run `hyprctl` against the user's live session:
+  last time that brought Hyprland down. Verify with logs and reasoning.
