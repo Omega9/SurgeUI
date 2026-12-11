@@ -39,6 +39,13 @@ struct Theme
     float fontScaleTitle = 1.0f;
     float fontScaleBody  = 1.0f;
 
+    /** Плотность зерна на панелях, 0..1. Ноль — гладкая панель (default),
+        Aged задаёт ненулевое значение, и тема отличается не только цветом. */
+    float grain = 0.0f;
+
+    /** Наносит зерно на область панели, если тема его задаёт. */
+    void drawGrain (juce::Graphics&, juce::Rectangle<float> area, float radius) const;
+
     /** Шрифт по роли: title / body. Кегль умножается на множитель темы.
         Неизвестная роль возвращает body. */
     juce::Font font (const juce::String& role, float height,

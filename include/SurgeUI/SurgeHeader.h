@@ -80,6 +80,15 @@ private:
     std::vector<Entry> entries;
     juce::String titleText, subtitleText;
     juce::Image logoImage;
+
+    /** Mark geometry, one formula for painting and for titleRight(): a mark
+        drawn one way and measured another is what put the preset strip on
+        top of the name. */
+    static juce::Rectangle<float> logoArea (juce::Rectangle<float> block);
+    /** Space between the mark and the word. Measured ink, not boxes: at 6 px
+        the ring's edge and the apex of a serif capital still read as a hole,
+        so the mark sits almost against the name. */
+    static constexpr float logoGap = 3.0f;
     Theme theme;
     int nextSlot = 0;
 };

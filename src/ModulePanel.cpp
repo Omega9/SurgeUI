@@ -66,6 +66,8 @@ void ModulePanel::paint (juce::Graphics& g)
                              theme.panel.darker (0.12f), r.getX(), r.getBottom(), false);
     g.setGradientFill (gr);
     g.fillRoundedRectangle (r, 9.0f);
+
+    theme.drawGrain (g, r, 9.0f);
     g.setColour (theme.stroke.withAlpha (0.9f));
     g.drawRoundedRectangle (r.reduced (0.5f), 9.0f, 1.0f);
     g.setColour (theme.metalHi.withAlpha (0.06f));

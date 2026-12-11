@@ -66,10 +66,17 @@ void PresetCard::applyTheme (const Theme& t)
     title.setColour (juce::Label::textColourId, t.text);
 }
 
-bool PresetCard::handleClick (const juce::Point<int>&)
+bool PresetCard::handleClick (const juce::Point<int>& p)
 {
-    // Every control inside the card draws itself and must not close the card.
-    return true;
+    // Only the controls keep the press; a click on the plate's own background
+    // closes it, the same way every other card in the library behaves. The
+    // blanket "true" here is why this plate felt stuck open.
+    juce::Component* controls[] { &step, &save, &exportPreset, &box };
+    for (auto* c : controls)
+        if (c->isVisible() && c->getBounds().contains (p))
+            return true;
+
+    return false;
 }
 
 void PresetCard::refresh()

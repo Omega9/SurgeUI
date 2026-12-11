@@ -2,6 +2,7 @@
 #include "SurgeUI/HIG.h"
 #include "SurgeUI/Defaults.h"
 #include "SurgeUI/Logo.h"
+#include <cstdio>
 
 namespace surge
 {
@@ -14,6 +15,19 @@ AboutCard::Info::Info()
 }
 
 // ------------------------------------------------------------------ helpers
+// The plate is read next to the header, so it uses the header's scale rather
+// than a small card default: the title is the plugin name at the same size as
+// in the window, and the body is readable without leaning in.
+static juce::Font aboutTitleFont (const Theme& t)
+{
+    return t.font ("title", 44.0f, true);
+}
+
+static juce::Font aboutBodyFont (const Theme& t)
+{
+    return t.font ("body", 13.5f);
+}
+
 juce::String AboutCard::versionLine() const
 {
     // JucePlugin_VersionString is defined only in the plugin's own compile
@@ -130,7 +144,7 @@ void AboutCard::rebuildRows()
     title.setText (info.name.isNotEmpty() ? info.name : "About", juce::dontSendNotification);
     // Название — ТЕМ ЖЕ шрифтом и кеглем, что в шапке: это один и тот же
     // заголовок плагина, второй размер ему не нужен.
-    title.setFont (Defaults::titleFontFor (HIG::titleHeight, theme));
+    title.setFont (aboutTitleFont (theme));
     title.setColour (juce::Label::textColourId, theme.text);
 
     juce::StringArray lines;
@@ -143,7 +157,7 @@ void AboutCard::rebuildRows()
     for (const auto& extra : extraLines) { lines.add (""); lines.add (extra); }
 
     body.setText (lines.joinIntoString ("\n"), juce::dontSendNotification);
-    body.setFont (Defaults::cardBodyFont (theme));
+    body.setFont (aboutBodyFont (theme));
     body.setColour (juce::Label::textColourId, theme.textDim);
     body.setJustificationType (juce::Justification::topLeft);
 
@@ -155,8 +169,8 @@ void AboutCard::applyTheme (const Theme& t)
     CardOverlay::applyTheme (t);
     title.setColour (juce::Label::textColourId, t.text);
     body.setColour (juce::Label::textColourId, t.textDim);
-    title.setFont (Defaults::titleFontFor (HIG::titleHeight, t));
-    body.setFont (Defaults::cardBodyFont (t));
+    title.setFont (aboutTitleFont (t));
+    body.setFont (aboutBodyFont (t));
     repaint();
 }
 
@@ -172,7 +186,7 @@ void AboutCard::layoutContent (juce::Rectangle<int> area)
 {
     // Логотип и название в одной строке (ideas/0017): знак слева, крупное
     // имя справа. Высота строки задаётся логотипом, а не шрифтом.
-    const int headH = juce::jmax (52, (int) title.getFont().getHeight() + 10);
+    const int headH = juce::jmax (84, (int) title.getFont().getHeight() + 18);
     auto head = area.removeFromTop (headH);
     logoArea = head.removeFromLeft (headH).reduced (2);
     head.removeFromLeft (10);

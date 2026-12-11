@@ -51,6 +51,13 @@ SurgeHeader::SurgeHeader()
 
 SurgeHeader::~SurgeHeader() { ThemeManager::get().remove (this); }
 
+juce::Rectangle<float> SurgeHeader::logoArea (juce::Rectangle<float> block)
+{
+    // Как в AboutCard: знак не выше строки, слева, по центру по вертикали.
+    const float side = juce::jlimit (28.0f, 48.0f, block.getHeight() * 0.52f);
+    return { block.getX() + 2.0f, block.getCentreY() - side * 0.5f, side, side };
+}
+
 void SurgeHeader::setTitle (const juce::String& text)    { titleText = text; repaint(); }
 void SurgeHeader::setSubtitle (const juce::String& text) { subtitleText = text; repaint(); }
 
@@ -88,12 +95,10 @@ int SurgeHeader::titleRight() const
     auto block = HIG::titleArea().toFloat();
     float x = block.getX() + 2.0f;
 
-    // Логотип есть всегда: картинка темы или процедурный знак.
-    const float glyphH = juce::jlimit (28.0f, 48.0f, block.getHeight() * 0.52f);
-    const float aspect = logoImage.isValid()
-        ? (float) logoImage.getWidth() / (float) juce::jmax (1, logoImage.getHeight())
-        : 1.0f;
-    x += glyphH * juce::jmax (1.0f, aspect) + glyphH * 0.22f;
+    // Логотип есть всегда: картинка темы или процедурный знак. Геометрия
+    // одна на рисовку и на titleRight(), иначе строка настроек снова наедет.
+    const auto glyph = logoArea (block);
+    x = glyph.getRight() + logoGap;
 
     const auto font = titleFontFor ((int) block.getHeight());
     const float textW = (float) juce::GlyphArrangement::getStringWidthInt (font, titleText);
@@ -153,22 +158,30 @@ void SurgeHeader::drawChrome (juce::Graphics& g, juce::Rectangle<int> area,
         // около половины title-блока, слева от текста, с постоянным
         // зазором. Если тема не дала картинку, рисуется процедурный знак,
         // поэтому демо и плагин без графики выглядят одинаково.
-        const float glyphH = juce::jlimit (28.0f, 48.0f, block.getHeight() * 0.52f);
-        const float gap    = glyphH * 0.22f;
-
-        juce::Rectangle<float> glyph (block.getX() + 2.0f,
-                                      block.getCentreY() - glyphH * 0.5f,
-                                      glyphH, glyphH);
+        const auto glyph = logoArea (block);
 
         // Одна функция на шапку и About (как paintLogoBlock в TrePan):
         // картинка плагина → картинка темы → процедурный знак.
         Logo::draw (g, glyph, theme, logo);
 
+        // A name longer than the title block was clipped mid-letter: the
+        // block is a fixed width, the word is not. Fit the word to the room
+        // the mark leaves instead of cutting it, and never go below the HIG
+        // minimum so a long name does not turn into a caption.
+        auto titleFont = titleFontFor ((int) block.getHeight());
+        const auto textArea = block.withTrimmedLeft (glyph.getRight() - block.getX() + logoGap);
+        // Two pixels short of the block: a word that ends exactly on the
+        // border still reads as cut, so the fit always leaves an optical gap.
+        const auto room = juce::jmax (1.0f, textArea.getWidth() - 2.0f);
+        const auto ink  = (float) juce::GlyphArrangement::getStringWidthInt (titleFont, title);
+
+        if (ink > room && ink > 0.0f && room > 0.0f)
+            titleFont = titleFont.withHeight (juce::jmax (HIG::titleMin,
+                                                          titleFont.getHeight() * room / ink));
+
         g.setColour (theme.text);
-        g.setFont (titleFontFor ((int) block.getHeight()));
-        g.drawText (title,
-                    block.withTrimmedLeft (glyphH + gap),
-                    juce::Justification::centredLeft, false);
+        g.setFont (titleFont);
+        g.drawText (title, textArea, juce::Justification::centredLeft, false);
     }
 
     if (subtitle.isNotEmpty())

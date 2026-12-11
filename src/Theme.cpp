@@ -289,6 +289,11 @@ Theme Theme::loadFromDirectory (const juce::File& dir, const Theme& fallback)
                 const auto colours = o->getProperty ("colours");
                 t.applyVar (colours.isVoid() ? parsed : colours);
 
+                // Зерно: необязательный параметр, в цветах ему места нет.
+                const auto g = o->getProperty ("grain");
+                if (! g.isVoid())
+                    t.grain = juce::jlimit (0.0f, 1.0f, (float) (double) g);
+
                 // var владеет DynamicObject и удаляет его сам, поэтому
                 // объект создаётся в куче. Стековый давал двойное
                 // освобождение при разрушении var.
@@ -342,6 +347,56 @@ bool Theme::saveToDirectory (const juce::File& dir) const
     if (! dir.createDirectory().wasOk()) return false;
     const auto f = dir.getChildFile ("theme.json");
     return f.replaceWithText (juce::JSON::toString (toVar(), true));
+}
+
+namespace
+{
+/** Одна плитка зерна на всю программу: 128x128, светлые и тёмные
+    вкрапления с малой альфой. */
+const juce::Image& grainTile()
+{
+    static const juce::Image img = []
+    {
+        const int n = 128;
+        juce::Image i (juce::Image::ARGB, n, n, true);
+        juce::Image::BitmapData d (i, juce::Image::BitmapData::writeOnly);
+        juce::Random rng (0x5eed1234);
+
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x)
+            {
+                const bool light = rng.nextBool();
+                const auto a = (juce::uint8) (4 + rng.nextInt (22));
+                d.setPixelColour (x, y,
+                                  light ? juce::Colour ((juce::uint8) 255, (juce::uint8) 250,
+                                                        (juce::uint8) 240, a)
+                                        : juce::Colour ((juce::uint8) 0, (juce::uint8) 0,
+                                                        (juce::uint8) 0, a));
+            }
+        return i;
+    }();
+    return img;
+}
+} // namespace
+
+void Theme::drawGrain (juce::Graphics& g, juce::Rectangle<float> area, float radius) const
+{
+    if (grain <= 0.001f || area.getWidth() < 2.0f || area.getHeight() < 2.0f)
+        return;
+
+    const auto& tile = grainTile();
+
+    juce::Graphics::ScopedSaveState save (g);
+
+    juce::Path clip;
+    clip.addRoundedRectangle (area, radius);
+    g.reduceClipRegion (clip, {});
+
+    g.setOpacity (juce::jlimit (0.0f, 1.0f, grain * 0.5f));
+
+    for (float y = area.getY(); y < area.getBottom(); y += (float) tile.getHeight())
+        for (float x = area.getX(); x < area.getRight(); x += (float) tile.getWidth())
+            g.drawImageAt (tile, juce::roundToInt (x), juce::roundToInt (y));
 }
 
 juce::File Theme::imageFor (const juce::String& element) const
