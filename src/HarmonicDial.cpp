@@ -5,14 +5,14 @@
 namespace surge
 {
 // ---------------------------------------------------------------------------
-// Метрики. Всё кратное сетке (Grid::cell) — в исходнике другим компонентом
-// библиотеки это не соблюдается строго, но здесь размеры читаемые и
-// предсказуемые при любом масштабе окна.
+// Metrics. Everything is a multiple of the grid (Grid::cell) — other
+// components of the library are not strict about it, but here the sizes stay
+// readable and predictable at any window scale.
 // ---------------------------------------------------------------------------
-static constexpr int   kTickCells    = 1;     // высота крупной риски
-static constexpr int   kLabelCells   = 2;     // высота подписи гармоники
-static constexpr int   kCaptionCells = 2;     // строка частоты/ноты
-static constexpr float kNeedleCells  = 3.0f;  // длина стрелки в ячейках
+static constexpr int   kTickCells    = 1;     // height of a major tick
+static constexpr int   kLabelCells   = 2;     // height of the harmonic caption
+static constexpr int   kCaptionCells = 2;     // the frequency / note line
+static constexpr float kNeedleCells  = 3.0f;  // needle length in cells
 
 HarmonicDial::HarmonicDial()
 {
@@ -20,8 +20,8 @@ HarmonicDial::HarmonicDial()
     setTitle ("Harmonic dial");
     setMouseClickGrabsKeyboardFocus (true);
 
-    // Смена темы: без подписки компонент навсегда остаётся
-    // с коричневой темой по умолчанию.
+    // Theme changes: without subscribing, the component keeps the brown
+    // default theme forever.
     ThemeManager::get().add (this);
 }
 
@@ -32,12 +32,12 @@ void HarmonicDial::applyTheme (const Theme& t) { theme = t; repaint(); }
 void HarmonicDial::resized() { repaint(); }
 
 // ---------------------------------------------------------------------------
-// Геометрия
+// Geometry
 // ---------------------------------------------------------------------------
 juce::Rectangle<float> HarmonicDial::scaleBounds() const
 {
-    // Горизонтальная радио-шкала: почти вся ширина окна, высота заметно
-    // меньше. Внизу остаётся одна строка подписи (номер + частота + нота).
+    // A horizontal receiver scale: almost the whole window width, noticeably
+    // shorter. One caption line (number + frequency + note) is left below.
     const auto b = getLocalBounds().toFloat();
     const float caption = 22.0f;
     return b.withTrimmedBottom (caption);
@@ -46,7 +46,7 @@ juce::Rectangle<float> HarmonicDial::scaleBounds() const
 float HarmonicDial::xForHarmonic (double n) const
 {
     const auto s = scaleBounds();
-    const double lo = 1.0 - 0.6;                  // небольшой запас у краёв
+    const double lo = 1.0 - 0.6;                  // a small margin at the edges
     const double hi = (double) numHarmonics + 0.6;
     const double t = juce::jlimit (0.0, 1.0, (n - lo) / (hi - lo));
     return (float) (s.getX() + 10.0f + t * (s.getWidth() - 20.0f));
@@ -63,13 +63,14 @@ int HarmonicDial::harmonicAt (float x) const
 }
 
 // ---------------------------------------------------------------------------
-// Цвета состояний
+// State colours
 //
-// Off    — стрелка темнее заливки: в светлых темах ledOff светлее fill,
-//          поэтому именно relative-затемнение от fill, а не токен ledOff.
-// Idle   — обычная стрелка: fill.
-// Sing   — токен glow с пульсом по альфе.
-// Frozen — токен hot, подмешан белый для «раскалённости».
+// Off    — the needle is darker than the fill: in light themes ledOff is
+//          lighter than fill, hence a relative darkening from fill rather
+//          than the ledOff token.
+// Idle   — an ordinary needle: fill.
+// Sing   — the glow token with an alpha pulse.
+// Frozen — the hot token, mixed with white for a "heated" look.
 // ---------------------------------------------------------------------------
 juce::Colour HarmonicDial::strokeColour() const
 {
@@ -89,7 +90,7 @@ juce::Colour HarmonicDial::glowColour() const
 }
 
 // ---------------------------------------------------------------------------
-// Значение
+// Value
 // ---------------------------------------------------------------------------
 void HarmonicDial::setNumHarmonics (int n)
 {
@@ -149,7 +150,7 @@ juce::String HarmonicDial::valueText() const
 }
 
 // ---------------------------------------------------------------------------
-// Ввод
+// Input
 // ---------------------------------------------------------------------------
 void HarmonicDial::choose (int n)
 {
@@ -223,12 +224,12 @@ bool HarmonicDial::keyPressed (const juce::KeyPress& k)
 }
 
 // ---------------------------------------------------------------------------
-// Тик
+// Tick
 // ---------------------------------------------------------------------------
 void HarmonicDial::tick (double dt)
 {
-    // Стрелка доезжает до значения. В Frozen положение замершее по
-    // определению: значение не меняется, поэтому и доезжать некуда.
+    // The needle glides to the value. In Frozen the position is fixed by
+    // definition: the value does not change, so there is nowhere to glide.
     const double k = juce::jlimit (0.0, 1.0, dt * 14.0);
     const double next = displayed + ((double) harmonic - displayed) * k;
     if (std::abs (next - displayed) > 1.0e-4)
@@ -237,9 +238,9 @@ void HarmonicDial::tick (double dt)
         repaint();
     }
 
-    // Дыхание свечения 0.5–2 Гц. 30 Гц тик не подходит как частота пульса:
-    // на пороге слияния мерцания против 60 Гц-экрана виден дребезг,
-    // поэтому отдельная фаза на ~1.2 Гц, а тик лишь её продвигает.
+    // The glow breathes at 0.5–2 Hz. A 30 Hz tick is unusable as a pulse rate:
+    // at the flicker-fusion threshold against a 60 Hz screen you see shimmer,
+    // so there is a separate phase at ~1.2 Hz and the tick only advances it.
     const double hz = (state == State::Frozen) ? 0.6 : 1.2;
     phase += dt * hz;
     if (phase >= 1.0) phase -= 1.0;
@@ -254,7 +255,7 @@ void HarmonicDial::tick (double dt)
 }
 
 // ---------------------------------------------------------------------------
-// Отрисовка
+// Painting
 // ---------------------------------------------------------------------------
 void HarmonicDial::paint (juce::Graphics& g)
 {
@@ -262,7 +263,7 @@ void HarmonicDial::paint (juce::Graphics& g)
     const auto& th = theme;
     const int sel = getHarmonic();
 
-    // Основание шкалы: стекло приёмника на всю ширину.
+    // The scale bed: receiver glass across the full width.
     juce::Path base;
     base.addRoundedRectangle (s.getX(), s.getY(), s.getWidth(), s.getHeight(), 6.0f);
     g.setColour (th.glass);
@@ -270,8 +271,8 @@ void HarmonicDial::paint (juce::Graphics& g)
     g.setColour (th.stroke);
     g.strokePath (base, juce::PathStrokeType (1.0f));
 
-    // Внутренняя подсветка при Sing и Frozen — быстрый кроссфейд между
-    // состояниями, чтобы смены были событиями, а не прыжками.
+    // The inner glow in Sing and Frozen is a fast crossfade between states,
+    // so a change reads as an event rather than a jump.
     const float breathe = (float) (0.5 + 0.5 * std::sin (phase * juce::MathConstants<double>::twoPi));
     if (state == State::Sing || state == State::Frozen)
     {
@@ -282,8 +283,8 @@ void HarmonicDial::paint (juce::Graphics& g)
         g.fillPath (base);
     }
 
-    // Зона выбранной гармоники: заметная подсветка позади стрелки, чтобы
-    // было видно, куда попала мышка, ещё до перерисовки указателя.
+    // The chosen-harmonic zone: a clear highlight behind the needle, so you
+    // see where the mouse landed before the pointer is repainted.
     {
         const float step = xForHarmonic (2.0) - xForHarmonic (1.0);
         const float halfW = step * 0.5f;
@@ -298,7 +299,7 @@ void HarmonicDial::paint (juce::Graphics& g)
         }
     }
 
-    // Деления: вертикальные риски от низа шкалы к верху, крупные — с подписью.
+    // Ticks: vertical marks from the bottom of the scale upwards, majors with a caption.
     const float tickTop    = s.getY() + 6.0f;
     const float tickBottom = s.getBottom() - 6.0f;
     for (int n = 1; n <= numHarmonics; ++n)
@@ -314,14 +315,14 @@ void HarmonicDial::paint (juce::Graphics& g)
         const float w = isSel ? 2.0f : 1.0f;
         g.fillRect (juce::Rectangle<float> (x - w * 0.5f, tickTop, w, tickBottom - tickTop));
 
-        // Подписи «n×» стоят на широкой части клина и раньше терялись на
-        // нём. Теперь они выше на 3 px, крупнее, с тёмной подложкой-тенью и
-        // полной яркостью текста — читаются и на светлой, и на тёмной теме.
+        // The "n×" captions sit on the wide part of the wedge and used to be
+        // lost against it. They are now 3 px higher, larger, with a dark shadow
+        // plate and full text brightness — readable on light and dark themes.
 
     }
 
-    // Стрелка на всю высоту шкалы: тонкая линия плюс широкий клин сверху,
-    // чтобы её было видно через всю шкалу, а не как микроскопический штифт.
+    // The needle spans the scale height: a thin line plus a wide wedge on top,
+    // so it reads across the whole scale instead of being a microscopic pin.
     const float needleX = xForHarmonic (displayed);
     const float top = s.getY() + 3.0f;
     const float bottom = s.getBottom() - 3.0f;
@@ -340,7 +341,7 @@ void HarmonicDial::paint (juce::Graphics& g)
         }
     }
 
-    // Широкий клин-указатель (треугольник вершиной вниз), 18 px по основанию.
+    // The wide pointer wedge (a triangle with its apex down), 18 px across the base.
     juce::Path head;
     head.addTriangle (needleX, bottom,
                       needleX - 9.0f, top,
@@ -348,17 +349,17 @@ void HarmonicDial::paint (juce::Graphics& g)
     g.setColour (col);
     g.fillPath (head);
 
-    // Обводка клина: тонкая светлая кромка, чтобы форма читалась на любом фоне.
+    // The wedge outline: a thin light edge so the shape reads on any background.
     g.setColour (th.panelHi.withAlpha (0.35f));
     g.strokePath (head, juce::PathStrokeType (1.0f));
 
-    // Нецветовые маркеры состояния.
-    // Маркер состояния рисуется ПОВЕРХ клина, в его широкой части, как и
-    // раньше. Один размер для всех состояний (18x18): тёмная подложка даёт
-    // контраст на светлой кости, а сам знак — почти белый, поэтому читается
-    // и на светлой, и на тёмной теме.
-    // ВРЕМЕННО ОТКЛЮЧЕНО (идея 0020): знаки читаются, но выглядят плохо.
-    // Код оставлен, чтобы вернуться к нему с другой формой знака.
+    // Non-colour state markers.
+    // A state marker is drawn ON TOP of the wedge, in its wide part, as before.
+    // One size for every state (18x18): the dark plate gives contrast on light
+    // bone, and the mark itself is near white, so it reads on both light and
+    // dark themes.
+    // TEMPORARILY DISABLED (idea 0020): the marks read but look bad. The code is
+    // kept so we can come back to it with a different shape.
     static constexpr bool showStateMarks = false;
     if (showStateMarks)
     {
@@ -381,7 +382,7 @@ void HarmonicDial::paint (juce::Graphics& g)
 
         if (state == State::Frozen)
         {
-            // Пауза: два штриха 4x11, зазор 4 — читается и в 18 px.
+            // Pause: two 4x11 strokes with a gap of 4 — readable even at 18 px.
             const float bw = 5.0f, bh = 12.0f, gapB = 3.5f;
             g.fillRect (c.x - gapB - bw, c.y - bh * 0.5f, bw, bh);
             g.fillRect (c.x + gapB,      c.y - bh * 0.5f, bw, bh);
@@ -394,15 +395,15 @@ void HarmonicDial::paint (juce::Graphics& g)
         }
         else if (state == State::Sing)
         {
-            // Точка записи: тот же размер подложки, чтобы все состояния
-            // занимали одинаковое место.
+            // The record dot: the same plate size, so every state takes the
+            // same space.
             g.fillEllipse (c.x - 4.5f, c.y - 4.5f, 9.0f, 9.0f);
         }
     }
 
-    // Подписи «n×» — ПОСЛЕ стрелки: они должны лежать поверх неё, иначе
-    // клин закрашивал ту цифру, под которой стоял. Подложка-тень держит
-    // контраст и на светлой стрелке, и на тёмной шкале.
+    // The "n×" captions come AFTER the needle: they must lie on top of it,
+    // otherwise the wedge painted over the number beneath it. The shadow plate
+    // keeps contrast on a light needle and on a dark scale.
     for (int n = 1; n <= numHarmonics; ++n)
     {
         const float x = xForHarmonic ((double) n);
@@ -415,8 +416,8 @@ void HarmonicDial::paint (juce::Graphics& g)
                                                  labelW, labelH);
         labelRect = labelRect.constrainedWithin (s);
 
-        // Подложка непрозрачная: подпись лежит ПОВЕРХ клина, и без неё
-        // светлая кость съедала цифру.
+        // The plate is opaque: the caption lies ON TOP of the wedge, and
+        // without it the light bone swallowed the digit.
         g.setColour (th.bg.withAlpha (0.92f));
         g.fillRoundedRectangle (labelRect.reduced (1.0f, 0.0f), 3.0f);
 
@@ -425,7 +426,7 @@ void HarmonicDial::paint (juce::Graphics& g)
         g.drawText (label, labelRect, juce::Justification::centred, false);
     }
 
-    // Подпись: номер и частота/нота на одной строке под шкалой.
+    // The caption: number and frequency / note on one line under the scale.
     const auto caption = juce::Rectangle<float> (s.getX(), s.getBottom() + 2.0f, s.getWidth(), 18.0f);
     juce::String main = juce::String ((juce::uint32) sel) + juce::String::fromUTF8 ("\xc3\x97");
     juce::String sub;

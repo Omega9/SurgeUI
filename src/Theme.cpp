@@ -5,7 +5,7 @@ namespace surge
 static juce::Colour c (uint32_t rgb) { return juce::Colour (0xff000000u | rgb); }
 
 // ---------------------------------------------------------------------------
-// Токены
+// Tokens
 // ---------------------------------------------------------------------------
 static const char* kExtensions[] = { "svg", "png", "webp" };
 
@@ -61,7 +61,7 @@ juce::Colour Theme::accentFor (int moduleIndex) const
 }
 
 // ---------------------------------------------------------------------------
-// Шрифты
+// Fonts
 // ---------------------------------------------------------------------------
 juce::Font Theme::font (const juce::String& role, float height, bool bold) const
 {
@@ -70,8 +70,8 @@ juce::Font Theme::font (const juce::String& role, float height, bool bold) const
     const auto& family = isTitle ? fontTitle : fontBody;
     const auto scale   = isTitle ? fontScaleTitle : fontScaleBody;
 
-    // Кегль не опускается ниже 1 px и не масштабируется выше 3x: множитель
-    // из JSON — удобная настройка, а не способ сделать интерфейс нечитаемым.
+    // The size never drops below 1 px and never scales past 3x: the JSON
+    // multiplier is a convenience, not a way to make the interface unreadable.
     const auto size = juce::jlimit (1.0f, height * 3.0f,
                                     juce::jmax (1.0f, height * juce::jlimit (0.5f, 3.0f, scale)));
 
@@ -81,7 +81,7 @@ juce::Font Theme::font (const juce::String& role, float height, bool bold) const
 }
 
 // ---------------------------------------------------------------------------
-// Встроенная тема по умолчанию
+// The built-in default theme
 // ---------------------------------------------------------------------------
 Theme Theme::defaultTheme()
 {
@@ -111,9 +111,9 @@ Theme Theme::defaultTheme()
     t.active   = c (0xc2a26e);
     t.ledOff   = c (0x3a3730);
     t.ledOn    = c (0x8aa17f);
-    // Выводятся из ledOn и active, а не задаются отдельно: тема, не знающая
-    // о glow/hot, получает осмысленное свечение того же оттенка, что её
-    // собственная подсветка, без правки JSON.
+    // Derived from ledOn and active rather than set separately: a theme that
+    // knows nothing about glow/hot gets a sensible glow in the same hue as its
+    // own highlight, without editing JSON.
     t.glow     = t.ledOn.brighter (0.45f);
     t.hot      = t.active.brighter (0.35f);
     t.keyWhite = c (0xc9c1ae);
@@ -176,15 +176,15 @@ juce::var Theme::toVar() const
     return juce::var (o);
 }
 
-/** Разбор цвета из JSON.
+/** Parsing a colour from JSON.
 
-    juce::Colour::fromString() в JUCE 9 идёт по символам и берёт только
-    hex-цифры, пропуская всё прочее. Строка "#e9eef0" превращалась в
-    0x00e9eef0 — цвет с нулевой альфой, то есть «прозрачный», и тема
-    молча оставалась вся от default. Поэтому решётку снимаем сами и
-    дописываем непрозрачную альфу, если её не задали.
+    juce::Colour::fromString() in JUCE 9 walks the characters and takes only
+    hex digits, skipping everything else. The string "#e9eef0" became
+    0x00e9eef0 — a colour with zero alpha, i.e. "transparent", and the theme
+    silently stayed entirely default. So we strip the hash ourselves and add an
+    opaque alpha when none was given.
 
-    Формы: #rgb, #rrggbb, #aarrggbb (и те же без решётки). */
+    Forms: #rgb, #rrggbb, #aarrggbb (and the same without the hash). */
 static bool parseThemeColour (const juce::String& text, juce::Colour& out)
 {
     auto s = text.trim().removeCharacters ("#");
@@ -213,7 +213,7 @@ static bool parseThemeColour (const juce::String& text, juce::Colour& out)
     if (s.length() == 6)
         s = "FF" + s;
 
-    // Alpha стоит первой (ARGB), как у Colour::toString().
+    // Alpha comes first (ARGB), as in Colour::toString().
     out = juce::Colour::fromString (s);
     return true;
 }
@@ -233,8 +233,8 @@ void Theme::applyVar (const juce::var& v)
             this->*tk.member = col;
     }
 
-    // Шрифты: то же дерево, отдельные ключи. Пустые строки игнорируются,
-    // чтобы тема могла указать только семейство, только множитель или оба.
+    // Fonts: the same tree, separate keys. Empty strings are ignored so a
+    // theme can give only the family, only the multiplier, or both.
     const auto applyFont = [o, &v] (const juce::String& key,
                                     juce::String& family, float& scale)
     {
@@ -254,7 +254,7 @@ void Theme::applyVar (const juce::var& v)
         const auto str = f.toString();
         if (str.isEmpty()) return;
 
-        // Строка из одного числа — это множитель, иначе имя семейства.
+        // A string holding just a number is the multiplier, otherwise it is the family name.
         if (str.containsOnly ("0123456789.-") && str != "-" && str != ".")
             scale = (float) str.getDoubleValue();
         else
@@ -277,31 +277,31 @@ Theme Theme::loadFromDirectory (const juce::File& dir, const Theme& fallback)
     {
         if (auto parsed = juce::JSON::parse (f.loadFileAsString()); ! parsed.isVoid())
         {
-            // Разрешаем верхнеуровневый объект с "name" и "colours".
+            // Accept a top-level object with "name" and "colours".
             if (auto* o = parsed.getDynamicObject())
             {
                 if (auto n = o->getProperty ("name"); n.toString().isNotEmpty())
                     t.name = n.toString();
 
-                // Цвета лежат в объекте "colours", а шрифты — на верхнем
-                // уровне файла. Раньше applyVar получал только colours, и
-                // "fontTitle"/"fontBody" из темы никогда не читались.
+                // Colours live in the "colours" object, fonts at the top level
+                // of the file. applyVar used to receive colours only, and the
+                // theme's "fontTitle"/"fontBody" were never read.
                 const auto colours = o->getProperty ("colours");
                 t.applyVar (colours.isVoid() ? parsed : colours);
 
-                // Зерно: необязательный параметр, в цветах ему места нет.
+                // Grain: an optional parameter, no place for it among colours.
                 const auto g = o->getProperty ("grain");
                 if (! g.isVoid())
                     t.grain = juce::jlimit (0.0f, 1.0f, (float) (double) g);
 
-                // var владеет DynamicObject и удаляет его сам, поэтому
-                // объект создаётся в куче. Стековый давал двойное
-                // освобождение при разрушении var.
+                // var owns the DynamicObject and deletes it itself, so the
+                // object is created on the heap. A stack one caused a double
+                // free when the var was destroyed.
                 auto* fonts = new juce::DynamicObject();
 
-                // Шрифты принимаются в двух формах: на верхнем уровне
-                // ("fontTitle": ["DejaVu Serif", 1.08]) и вложенным объектом
-                // ("fonts": {"title": ["...", 1.08]}). Вторую писал генератор тем.
+                // Fonts are accepted in two forms: at the top level
+                // ("fontTitle": ["DejaVu Serif", 1.08]) and as a nested object
+                // ("fonts": {"title": ["...", 1.08]}). The theme generator wrote the second.
                 for (const auto* key : { "fontTitle", "fontTitleScale",
                                          "fontBody",  "fontBodyScale" })
                     if (const auto v = o->getProperty (key); ! v.isVoid())
@@ -309,8 +309,8 @@ Theme Theme::loadFromDirectory (const juce::File& dir, const Theme& fallback)
 
                 if (auto* fobj = o->getProperty ("fonts").getDynamicObject())
                 {
-                    // Внутри "fonts" принимаем оба написания ключей:
-                    // "fontTitle" (как пишет toVar) и "title" (как пишут руками).
+                    // Inside "fonts" both spellings of a key are accepted:
+                    // "fontTitle" (as toVar writes) and "title" (as people write).
                     auto take = [fobj, fonts] (const juce::Identifier& from,
                                                const juce::Identifier& to)
                     {
@@ -329,7 +329,7 @@ Theme Theme::loadFromDirectory (const juce::File& dir, const Theme& fallback)
 
                 t.applyVar (juce::var (fonts));
 
-                // Привязка картинок: {"images": {"knob": "icons/knob.png"}}.
+                // Image bindings: {"images": {"knob": "icons/knob.png"}}.
                 if (auto* imgs = o->getProperty ("images").getDynamicObject())
                 {
                     t.imagePaths.clear();
@@ -351,8 +351,8 @@ bool Theme::saveToDirectory (const juce::File& dir) const
 
 namespace
 {
-/** Одна плитка зерна на всю программу: 128x128, светлые и тёмные
-    вкрапления с малой альфой. */
+/** One grain tile for the whole program: 128x128, light and dark
+    speckles at low alpha. */
 const juce::Image& grainTile()
 {
     static const juce::Image img = []
@@ -401,14 +401,14 @@ void Theme::drawGrain (juce::Graphics& g, juce::Rectangle<float> area, float rad
 
 juce::File Theme::imageFor (const juce::String& element) const
 {
-    // 1) Явная привязка из theme.json: "images": {"knob": "icons/knob.png"}.
+    // 1) Explicit binding from theme.json: "images": {"knob": "icons/knob.png"}.
     if (auto it = imagePaths.find (element); it != imagePaths.end())
     {
         auto f = sourceDir.getChildFile (it->second);
         if (f.existsAsFile()) return f;
     }
 
-    // 2) Условное соглашение: <sourceDir>/icons/<element>.(svg|png|webp).
+    // 2) The convention: <sourceDir>/icons/<element>.(svg|png|webp).
     if (sourceDir.isDirectory())
         for (const char* ext : kExtensions)
         {
@@ -416,7 +416,7 @@ juce::File Theme::imageFor (const juce::String& element) const
             if (f.existsAsFile()) return f;
         }
 
-    // 3) Недостающее берём из default — как и цвета.
+    // 3) Whatever is missing comes from default — as with colours.
     if (auto it = fallbackImagePaths.find (element); it != fallbackImagePaths.end())
     {
         auto f = fallbackDir.getChildFile (it->second);
@@ -460,10 +460,10 @@ juce::File ThemeManager::themesRoot()
     }
    #endif
 
-    // Рядом с приложением: <exe>/themes.
-    // currentExecutableFile в некоторых сборках указывает не туда, поэтому
-    // проверяем несколько кандидатов и берём первый реально существующий:
-    // пустой список тем в выпадающем меню — цена ошибки в одном пути.
+    // Next to the application: <exe>/themes.
+    // currentExecutableFile points elsewhere in some builds, so several
+    // candidates are checked and the first one that exists wins: an empty theme
+    // list in the drop-down is the price of one wrong path.
     juce::Array<juce::File> candidates;
     candidates.add (juce::File::getSpecialLocation (juce::File::currentExecutableFile)
                         .getParentDirectory());
@@ -479,9 +479,9 @@ juce::File ThemeManager::themesRoot()
             return dir;
     }
 
-    // Запуск из файлового менеджера: рабочий каталог может быть где угодно
-    // (обычно home), а демо лежит в build/.../Release. Поднимаемся вверх от
-    // папки исполняемого файла — так дерево исходников находится всегда.
+    // Started from a file manager: the working directory can be anywhere
+    // (usually home) while the demo sits in build/.../Release. We walk up from
+    // the executable's folder — that finds the source tree every time.
     {
         auto dir = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
                        .getParentDirectory();
@@ -493,7 +493,7 @@ juce::File ThemeManager::themesRoot()
         }
     }
 
-    // Ничего не нашли — возвращаем ожидаемый путь, чтобы ошибка была предсказуемой.
+    // Nothing found — return the expected path so the error is predictable.
     return candidates[0].getChildFile ("themes");
 }
 
@@ -522,9 +522,9 @@ void ThemeManager::rescan()
     juce::Logger::writeToLog ("themes root: " + root.getFullPathName()
                               + (root.isDirectory() ? " (ok)" : " (MISSING)"));
 
-    // Встроенная тема Default не загружается из каталога, поэтому у неё не было
-    // sourceDir — и `icons/logo.svg` из themes/default не находился: шапка и
-    // About рисовали процедурный знак вместо настоящего логотипа.
+    // The built-in Default theme is not loaded from a directory, so it had no
+    // sourceDir — and `icons/logo.svg` from themes/default was not found: the
+    // header and About drew the procedural mark instead of the real logo.
     if (root.isDirectory())
     {
         const auto builtDir = root.getChildFile ("default");
@@ -538,20 +538,20 @@ void ThemeManager::rescan()
     }
     if (root.isDirectory())
     {
-        // Каталог default: из него берутся недостающие цвета и картинки.
+        // The default directory: it supplies missing colours and images.
         const auto defaultDir = root.getChildFile ("default");
 
         for (const auto& entry : juce::RangedDirectoryIterator (
                  root, false, "*", juce::File::findDirectories))
         {
             const auto dir = entry.getFile();
-            // Папка default встроенная и отдельно не грузится.
+            // The default folder is built in and is not loaded separately.
             if (dir.getFileName().equalsIgnoreCase ("default")) continue;
 
-            // Шаблон наследования: "extends": "vector" или "raster" делает
-            // тему вариантом шаблона, а не копией. Недостающие ключи берутся
-            // из родителя, поэтому альтернативная палитра — это 10 строк
-            // цвета поверх шаблона, а не полный файл.
+            // Inheritance template: "extends": "vector" or "raster" makes a
+            // theme a variant of the template rather than a copy. Missing keys
+            // come from the parent, so an alternative palette is ten lines of
+            // colour over the template, not a whole file.
             juce::String parentName = "default";
             if (auto* o = juce::JSON::parse (dir.getChildFile ("theme.json")
                                                  .loadFileAsString()).getDynamicObject())
@@ -577,7 +577,7 @@ void ThemeManager::rescan()
             if (! t.sourceDir.isDirectory())
                 juce::Logger::writeToLog ("  ! sourceDir bad for " + dir.getFileName());
 
-            // Недостающие картинки берём из default, если там они есть.
+            // Missing images are taken from default when they exist there.
             if (defaultDir.isDirectory())
                 if (auto d = juce::JSON::parse (defaultDir.getChildFile ("theme.json")
                                                     .loadFileAsString());
@@ -596,7 +596,7 @@ void ThemeManager::rescan()
     }
     juce::Logger::writeToLog ("themes found: " + juce::String (themes.size()));
 
-    // Сохраняем активную тему по имени, если она ещё есть.
+    // Keep the active theme by name if it still exists.
     for (const auto& t : themes)
         if (t.name == theme.name) { theme = t; break; }
 }
@@ -637,9 +637,9 @@ void ThemeManager::add (ThemeAware* client)
 
     clients.add (client);
 
-    // Новый клиент сразу получает ТЕКУЩУЮ тему. Без этого компонент жил с
-    // цветами JUCE до первой смены темы: именно так текстовые поля в VALUES
-    // оставались системного серо-синего цвета, хотя палитра тёплая.
+    // A new client gets the CURRENT theme immediately. Without this a component
+    // lived with JUCE colours until the first theme change: that is how text
+    // fields in VALUES stayed system grey-blue while the palette was warm.
     client->applyTheme (theme);
 }
 
