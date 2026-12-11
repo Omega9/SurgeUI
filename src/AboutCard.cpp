@@ -16,6 +16,12 @@ AboutCard::Info::Info()
 // ------------------------------------------------------------------ helpers
 juce::String AboutCard::versionLine() const
 {
+    // JucePlugin_VersionString is defined only in the plugin's own compile
+    // units, so a static library never sees it. The plugin passes its version
+    // in Info; the macro stays as a fallback for code compiled inside a plugin.
+    if (info.version.isNotEmpty())
+        return juce::String ("Version: ") + info.version;
+
    #ifdef JucePlugin_VersionString
     return juce::String ("Version: ") + JucePlugin_VersionString;
    #else
@@ -44,6 +50,7 @@ AboutCard::AboutCard (Info in)
     addAndMakeVisible (title);
     addAndMakeVisible (body);
 
+    logoImage = info.logo;
     applyTheme (ThemeManager::get().getTheme());
     rebuildRows();
 }
@@ -53,6 +60,7 @@ AboutCard::~AboutCard() = default;
 void AboutCard::setInfo (Info newInfo)
 {
     info = std::move (newInfo);
+    logoImage = info.logo;
     rebuildRows();
     resized();
     repaint();

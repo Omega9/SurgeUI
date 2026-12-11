@@ -30,8 +30,17 @@ public:
         juce::String tagline;      // one line under the name
         juce::String description;  // optional paragraph, may contain newlines
         juce::String author;
+        /** Версия плагина. Пусто — берётся JucePlugin_VersionString, но он
+            виден только в коде плагина, не в статической библиотеке, поэтому
+            плагин передаёт значение явно (из того же CMake-макроса). */
+        juce::String version;
         juce::String website;
         juce::String websiteLabel;
+
+        /** The plugin's own mark. Empty falls back to the theme logo and then
+            to the procedural sign, exactly as the header does — the header
+            and the About plate must never show two different marks. */
+        juce::Image logo;
 
         /** Defaults read from the build, so a plugin that sets only `name`
             still shows a correct version and framework. */
