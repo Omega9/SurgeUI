@@ -36,6 +36,8 @@ public:
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
+    ~EqCurve() override;
+
     void applyTheme (const Theme&) override;
 
 private:

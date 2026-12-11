@@ -45,6 +45,8 @@ public:
     void mouseUp (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
+    ~PianoKeyboard() override;
+
     void applyTheme (const Theme&) override;
 
     /** Hit test in the keyboard's own coordinates. Virtual so a plugin that

@@ -5,8 +5,7 @@ namespace surge
 {
 PresetBar::PresetBar (PresetManager& manager) : presets (manager)
 {
-    addAndMakeVisible (previous);
-    addAndMakeVisible (next);
+    addAndMakeVisible (step);
     addAndMakeVisible (save);
     addAndMakeVisible (exp);
     addAndMakeVisible (box);
@@ -16,15 +15,13 @@ PresetBar::PresetBar (PresetManager& manager) : presets (manager)
     nameHit.onClick = [this] { if (onNameClicked) onNameClicked(); };
     addAndMakeVisible (nameHit);
 
-    previous.setConnectedEdges (juce::Button::ConnectedOnRight);
-    next.setConnectedEdges (juce::Button::ConnectedOnLeft);
-    previous.setTooltip ("Previous preset");
-    next.setTooltip ("Next preset");
+    step.setTooltip ("Previous / next preset");
+    step.setTitle ("Previous / next preset");
     save.setTooltip ("Save the current sound as a user preset");
     exp.setTooltip ("Export this preset as a .vstpreset for the host browser");
 
-    previous.onClick = [this] { presets.previous(); refresh(); };
-    next.onClick     = [this] { presets.next();     refresh(); };
+    step.onLeft  = [this] { presets.previous(); refresh(); };
+    step.onRight = [this] { presets.next();     refresh(); };
 
     box.onChange = [this]
     {
@@ -57,10 +54,11 @@ PresetBar::PresetBar (PresetManager& manager) : presets (manager)
 
     presets.onChange = [this] (int) { refresh(); };
     applyTheme (ThemeManager::get().getTheme());
+    ThemeManager::get().add (this);
     refresh();
 }
 
-PresetBar::~PresetBar() = default;
+PresetBar::~PresetBar() { ThemeManager::get().remove (this); }
 
 void PresetBar::applyTheme (const Theme& t)
 {
@@ -99,9 +97,8 @@ void PresetBar::setShowSaveExport (bool shouldShow)
 void PresetBar::resized()
 {
     auto r = getLocalBounds();
-    auto buttons = r.removeFromLeft (52);
-    previous.setBounds (buttons.removeFromLeft (26).reduced (1));
-    next.setBounds (buttons.reduced (1));
+    // Одна плитка на обе стрелки: 52 px, половины по 26.
+    step.setBounds (r.removeFromLeft (52).reduced (1));
 
     if (showSaveExport)
     {

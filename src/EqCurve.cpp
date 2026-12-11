@@ -9,7 +9,13 @@ EqCurve::EqCurve()
     const float defaults[numBands] = { 80.0f, 250.0f, 1000.0f, 4000.0f, 12000.0f };
     for (int i = 0; i < numBands; ++i)
         bands[(size_t) i].freq = defaults[i];
+
+    // Смена темы: без подписки компонент навсегда остаётся
+    // с коричневой темой по умолчанию.
+    ThemeManager::get().add (this);
 }
+
+EqCurve::~EqCurve() { ThemeManager::get().remove (this); }
 
 void EqCurve::applyTheme (const Theme& t) { theme = t; repaint(); }
 

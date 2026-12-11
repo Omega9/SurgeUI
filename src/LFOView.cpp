@@ -13,6 +13,10 @@ inline juce::Font lfoFont (float size)
 LFOView::LFOView()
 {
     setInterceptsMouseClicks (false, false);
+
+    // Смена темы: без подписки компонент навсегда остаётся
+    // с коричневой темой по умолчанию.
+    ThemeManager::get().add (this);
 }
 
 float LFOView::shapeValue (int wave, float t) noexcept

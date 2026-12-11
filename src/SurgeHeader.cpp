@@ -1,6 +1,7 @@
 #include <SurgeUI/Defaults.h>
 #include <SurgeUI/HIG.h>
 #include <SurgeUI/SurgeHeader.h>
+#include <SurgeUI/Logo.h>
 
 namespace surge
 {
@@ -53,6 +54,12 @@ SurgeHeader::~SurgeHeader() { ThemeManager::get().remove (this); }
 void SurgeHeader::setTitle (const juce::String& text)    { titleText = text; repaint(); }
 void SurgeHeader::setSubtitle (const juce::String& text) { subtitleText = text; repaint(); }
 
+void SurgeHeader::setLogoImage (const juce::Image& image)
+{
+    logoImage = image;
+    repaint();
+}
+
 void SurgeHeader::addAction (HIG::Action action, juce::Component& button)
 {
     addAction (action, button, nextSlot);
@@ -76,6 +83,23 @@ void SurgeHeader::addAction (HIG::Action action, juce::Component& button, int sl
 
 juce::Rectangle<int> SurgeHeader::titleBounds() const { return HIG::titleArea(); }
 
+int SurgeHeader::titleRight() const
+{
+    auto block = HIG::titleArea().toFloat();
+    float x = block.getX() + 2.0f;
+
+    // Логотип есть всегда: картинка темы или процедурный знак.
+    const float glyphH = juce::jlimit (28.0f, 48.0f, block.getHeight() * 0.52f);
+    const float aspect = logoImage.isValid()
+        ? (float) logoImage.getWidth() / (float) juce::jmax (1, logoImage.getHeight())
+        : 1.0f;
+    x += glyphH * juce::jmax (1.0f, aspect) + glyphH * 0.22f;
+
+    const auto font = titleFontFor ((int) block.getHeight());
+    const float textW = (float) juce::GlyphArrangement::getStringWidthInt (font, titleText);
+    return juce::roundToInt (x + textW) + 2;
+}
+
 void SurgeHeader::applyTheme (const Theme& t)
 {
     theme = t;
@@ -96,7 +120,7 @@ juce::Font SurgeHeader::titleFontFor (int blockHeight)
 
 void SurgeHeader::paint (juce::Graphics& g)
 {
-    drawChrome (g, getLocalBounds(), theme, titleText, subtitleText);
+    drawChrome (g, getLocalBounds(), theme, titleText, subtitleText, logoImage);
 }
 
 void SurgeHeader::mouseUp (const juce::MouseEvent& e)
@@ -107,7 +131,7 @@ void SurgeHeader::mouseUp (const juce::MouseEvent& e)
 
 void SurgeHeader::drawChrome (juce::Graphics& g, juce::Rectangle<int> area,
                               const Theme& theme, const juce::String& title,
-                              const juce::String& subtitle)
+                              const juce::String& subtitle, const juce::Image& logo)
 {
     if (area.isEmpty()) return;
 
@@ -124,7 +148,27 @@ void SurgeHeader::drawChrome (juce::Graphics& g, juce::Rectangle<int> area,
         auto block = HIG::titleArea().toFloat();
         g.setColour (theme.text);
         g.setFont (titleFontFor ((int) block.getHeight()));
-        g.drawText (title, block, juce::Justification::centredLeft, false);
+
+        // Логотип у названия — регламент (ideas/0016): квадрат высотой
+        // около половины title-блока, слева от текста, с постоянным
+        // зазором. Если тема не дала картинку, рисуется процедурный знак,
+        // поэтому демо и плагин без графики выглядят одинаково.
+        const float glyphH = juce::jlimit (28.0f, 48.0f, block.getHeight() * 0.52f);
+        const float gap    = glyphH * 0.22f;
+
+        juce::Rectangle<float> glyph (block.getX() + 2.0f,
+                                      block.getCentreY() - glyphH * 0.5f,
+                                      glyphH, glyphH);
+
+        // Одна функция на шапку и About (как paintLogoBlock в TrePan):
+        // картинка плагина → картинка темы → процедурный знак.
+        Logo::draw (g, glyph, theme, logo);
+
+        g.setColour (theme.text);
+        g.setFont (titleFontFor ((int) block.getHeight()));
+        g.drawText (title,
+                    block.withTrimmedLeft (glyphH + gap),
+                    juce::Justification::centredLeft, false);
     }
 
     if (subtitle.isNotEmpty())

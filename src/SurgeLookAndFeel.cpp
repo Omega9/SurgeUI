@@ -46,11 +46,16 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::Slider::textBoxBackgroundColourId,     t.panel);
     setColour (juce::Slider::textBoxHighlightColourId,      t.trem.withAlpha (0.35f));
     setColour (juce::Slider::textBoxOutlineColourId,        t.stroke);
-    setColour (juce::TextEditor::backgroundColourId,        t.panelHi.darker (0.35f));
+    // Светлая тема: поле светлее панели и текст тёмный. Затемнение
+    // panelHi.darker(0.35) годилось только для тёмных тем — на Clinical
+    // получался серый прямоугольник со светлым текстом.
+    const auto fieldBg = lightTheme ? t.panelHi : t.panelHi.darker (0.35f);
+    setColour (juce::TextEditor::backgroundColourId,        fieldBg);
     setColour (juce::TextEditor::textColourId,              t.text);
-    setColour (juce::TextEditor::highlightColourId,         t.trem.withAlpha (0.35f));
+    setColour (juce::TextEditor::highlightColourId,         t.selection);
+    setColour (juce::TextEditor::highlightedTextColourId,   t.text);
     setColour (juce::TextEditor::outlineColourId,           t.stroke);
-    setColour (juce::TextEditor::focusedOutlineColourId,    t.stroke.brighter (0.35f));
+    setColour (juce::TextEditor::focusedOutlineColourId,    t.trem);
     setColour (juce::TextButton::buttonColourId,            t.btn);
     setColour (juce::TextButton::buttonOnColourId,          t.btnHi);
     setColour (juce::TextButton::textColourOffId,           t.text);
@@ -77,7 +82,7 @@ void SurgeLookAndFeel::applyTheme (const Theme& t)
     setColour (juce::ScrollBar::trackColourId,              t.track);
     setColour (juce::ListBox::backgroundColourId,           t.panel);
     setColour (juce::ListBox::outlineColourId,              t.stroke);
-    setColour (juce::TextEditor::backgroundColourId,        t.panelHi.darker (0.35f));
+    setColour (juce::TextEditor::backgroundColourId,        fieldBg);
 
     // Выделение в списках и таблицах, бегунок прокрутки и подсветка меню:
     // без них ListBox/ScrollBar/ComboBox брали системно-синие цвета,
@@ -431,21 +436,39 @@ void SurgeLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w,
 
 juce::Rectangle<float> SurgeLookAndFeel::buttonPlate (const juce::Button& b)
 {
-    return b.getLocalBounds().toFloat().reduced (3.0f, 2.0f);
+    // Одинаковый отступ по обеим осям: reduced(3, 2) давал 22x24, и
+    // «квадратные» кнопки шапки были на два пикселя выше, чем шире.
+    // Принудительный квадрат здесь НЕЛЬЗЯ: через buttonPlate рисуются и
+    // широкие кнопки («Pick colour…», STATE) — они обрезались до квадрата
+    // и текст пропадал. Квадратность даёт сам размер компонента (28x28).
+    return b.getLocalBounds().toFloat().reduced (3.0f);
 }
 
 void SurgeLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b,
                                              const juce::Colour&, bool hover, bool down)
 {
     auto r = buttonPlate (b);
-    juce::ColourGradient bg (active.btn.brighter (hover ? 0.18f : 0.05f), r.getX(), r.getY(),
-                             active.btn.darker (down ? 0.35f : 0.10f), r.getX(), r.getBottom(), false);
-    g.setGradientFill (bg);
-    g.fillRoundedRectangle (r, 7.0f);
-    g.setColour (active.stroke);
-    g.drawRoundedRectangle (r, 7.0f, 1.0f);
-    g.setColour (active.metalHi.withAlpha (0.08f));
-    g.drawRoundedRectangle (r.reduced (1.5f), 6.0f, 1.0f);
+
+    // Плоская плитка. Градиент с внутренним свечением делал кнопку
+    // литой и тяжёлой: на 28 px она читалась как плашка, а не как значок.
+    // Ровная заливка + одна светлая линия по верхней кромке + тонкая
+    // рамка дают «фрезерованную» кнопку и не спорят с глифом.
+    const float radius = 5.0f;
+    auto face = active.btn;
+    if (down)       face = face.darker (0.16f);
+    else if (hover) face = face.brighter (0.10f);
+
+    g.setColour (face);
+    g.fillRoundedRectangle (r, radius);
+
+    g.setColour (active.metalHi.withAlpha (0.12f));
+    g.drawHorizontalLine (juce::roundToInt (r.getY() + 1.0f),
+                          r.getX() + radius, r.getRight() - radius);
+
+    // Край светлее чистого stroke: на тёмной плите тонкая рамка терялась,
+    // и кнопка с мелким глифом (кубик) читалась как пустое пятно.
+    g.setColour (active.stroke.interpolatedWith (active.metalHi, 0.55f));
+    g.drawRoundedRectangle (r, radius, 1.0f);
 }
 
 void SurgeLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b,
@@ -469,8 +492,11 @@ void SurgeLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b,
 
     if (glyph)
     {
+        // Глиф занимает 0.62 плитки, а не 0.92: при 0.92 символ упирался
+        // в рамку и кнопка выглядела забитой. 0.62 оставляет воздух,
+        // который и делает кнопку значком.
         g.setFont (active.font ("body",
-                                juce::jlimit (15.0f, 30.0f, (float) plate.getHeight() * 0.92f),
+                                juce::jlimit (11.0f, 22.0f, (float) plate.getHeight() * 0.62f),
                                 true));
         g.drawText (text, plate.toNearestInt(), juce::Justification::centred, false);
     }
@@ -518,20 +544,28 @@ void SurgeLookAndFeel::drawProgressBar (juce::Graphics& g, juce::ProgressBar& ba
 void SurgeLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox& box)
 {
     auto r = juce::Rectangle<float> (0, 0, (float) width, (float) height).reduced (0.5f);
-    g.setColour (active.metalLo.withAlpha (0.55f));
+    // Светлая тема: поле светлое, иначе «Init» терялся на серой плашке.
+    g.setColour (lightTheme ? active.panelHi : active.metalLo.withAlpha (0.55f));
     g.fillRoundedRectangle (r, 3.0f);
     g.setColour (active.stroke.brighter (box.hasKeyboardFocus (false) ? 0.35f : 0.10f));
     g.drawRoundedRectangle (r, 3.0f, 1.0f);
     juce::Path tri;
     const float tx = (float) width - 11.0f, ty = height * 0.5f;
     tri.addTriangle (tx, ty - 2.0f, tx + 6.0f, ty - 2.0f, tx + 3.0f, ty + 2.0f);
-    g.setColour (active.textDim);
+    g.setColour (lightTheme ? active.text : active.textDim);
     g.fillPath (tri);
 }
 
 // Все шрифты интерфейса идут через токены темы: семейство и множитель
 // кегля задаются в theme.json, поэтому почерк меняется без пересборки.
-juce::Font SurgeLookAndFeel::getLabelFont (juce::Label&)       { return active.font ("body", 13.0f); }
+juce::Font SurgeLookAndFeel::getLabelFont (juce::Label& label)
+{
+    // ВАЖНО: отдаём шрифт самого Label. Раньше здесь возвращался
+    // фиксированный body/13, и JUCE рисовал все подписи этим кеглем,
+    // игнорируя setFont — из-за этого название в About не могло стать
+    // крупным, сколько бы его ни задавали.
+    return label.getFont();
+}
 juce::Font SurgeLookAndFeel::getComboBoxFont (juce::ComboBox&) { return active.font ("body", 13.0f); }
 juce::Font SurgeLookAndFeel::getPopupMenuFont()                { return active.font ("body", 13.0f); }
 

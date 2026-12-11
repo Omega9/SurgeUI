@@ -3,6 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <SurgeUI/Presets.h>
 #include <SurgeUI/Theme.h>
+#include <SurgeUI/SplitButton.h>
 
 namespace surge
 {
@@ -50,7 +51,11 @@ private:
     PresetManager& presets;
     bool showSaveExport = true;
     Theme theme = Theme::defaultTheme();
-    juce::TextButton previous { "<" }, next { ">" }, save { "SAVE" }, exp { "VST3" };
+    /** Обе стрелки — одна плитка с двумя половинами: порядок «назад / вперёд»
+        задаёт сам компонент, а не то, с какого края считает раскладка. */
+    SplitButton step { juce::String::fromUTF8 ("\xe2\x80\xb9"),
+                       juce::String::fromUTF8 ("\xe2\x80\xba") };
+    juce::TextButton save { "SAVE" }, exp { "VST3" };
     juce::ComboBox box;
 
     /** Sits over the combo box and reports a click on the name. The combo

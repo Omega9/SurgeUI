@@ -17,10 +17,46 @@
 #include <SurgeUI/KnobBank.h>
 #include <SurgeUI/DiceButton.h>
 #include <SurgeUI/ABCompare.h>
+
+// --- dev-only launch flags -------------------------------------------------
+// Ключи собираются ТОЛЬКО когда включён SURGEUI_DEV_TOOLS (опция CMake).
+// В release их нет вовсе: код под #if, а не проверка в рантайме.
+namespace dev
+{
+#if SURGEUI_DEV_TOOLS
+inline juce::StringArray& args()
+{
+    static juce::StringArray a = juce::JUCEApplication::getInstance() != nullptr
+                                     ? juce::JUCEApplication::getInstance()
+                                           ->getCommandLineParameterArray()
+                                     : juce::StringArray();
+    return a;
+}
+inline bool has (const juce::String& flag)
+{
+    for (const auto& a : args()) if (a == flag) return true;
+    return false;
+}
+inline juce::String value (const juce::String& flag)
+{
+    const auto prefix = flag + "=";
+    for (const auto& a : args())
+        if (a.startsWith (prefix)) return a.substring (prefix.length());
+    return {};
+}
+#else
+inline bool has (const juce::String&) noexcept { return false; }
+inline juce::String value (const juce::String&) { return {}; }
+#endif
+}
+#include <SurgeUI/SplitButton.h>
 #include <SurgeUI/SettingsButton.h>
 #include <SurgeUI/Grid.h>
 #include <SurgeUI/LayoutStore.h>
 #include <SurgeUI/LayoutHtml.h>
+#include <SurgeUI/Presets.h>
+#include <SurgeUI/PresetBar.h>
+#include <SurgeUI/PresetCard.h>
 #include <SurgeUI/LayoutModel.h>
 #include <SurgeUI/LayoutOverlay.h>
 #include <set>
@@ -203,8 +239,11 @@ class ControlsPage : public juce::Component,
                     public ThemeAware
 {
 public:
+    ~ControlsPage() override { ThemeManager::get().remove (this); }
+
     ControlsPage()
     {
+        ThemeManager::get().add (this);
         ThemeManager::get().add (this);
 
         tabs = new SurgeTabbedComponent (juce::TabbedButtonBar::TabsAtTop);
@@ -292,11 +331,13 @@ public:
         valuesPage->addAndMakeVisible (vert);
 
         textOne = new juce::TextEditor();
+        textOne->setComponentID ("values.text.one");
         textOne->setText ("C2  0 4 7", juce::dontSendNotification);
         textOne->setTooltip ("Single-line text field");
         valuesPage->addAndMakeVisible (textOne);
 
         textMulti = new juce::TextEditor();
+        textMulti->setComponentID ("values.text.multi");
         textMulti->setMultiLine (true);
         textMulti->setReturnKeyStartsNewLine (true);
         textMulti->setText ("Line one\nLine two\nLine three");
@@ -309,6 +350,7 @@ public:
         valuesPage->addAndMakeVisible (list);
 
         search = new juce::TextEditor();
+        search->setComponentID ("values.text.search");
         search->setTextToShowWhenEmpty ("Search...", ThemeManager::get().getTheme().textDim);
         valuesPage->addAndMakeVisible (search);
 
@@ -335,13 +377,31 @@ public:
         applyTheme (ThemeManager::get().getTheme());
     }
 
-    ~ControlsPage() override { ThemeManager::get().remove (this); }
-
     void applyTheme (const Theme& t) override
     {
         theme = t;
         if (tabs != nullptr) tabs->juce::TabbedComponent::setColour (juce::TabbedComponent::backgroundColourId, t.panel);
+
+        // Цвета ставились один раз при создании, из темы того момента: после
+        // переключения список оставался тёмным, а текст в нём — серым.
+        if (list != nullptr)
+        {
+            list->setColour (juce::ListBox::backgroundColourId, t.glass);
+            list->setColour (juce::ListBox::textColourId, t.text);
+            list->setColour (juce::ListBox::outlineColourId, t.stroke);
+        }
+        if (search != nullptr && search->getText().isEmpty())
+            search->setTextToShowWhenEmpty ("Search...", t.textDim);
+        if (textOne != nullptr)  textOne->setColour (juce::TextEditor::textColourId, t.text);
+        if (textMulti != nullptr) textMulti->setColour (juce::TextEditor::textColourId, t.text);
+
         repaint();
+    }
+
+    /** Dev-ключ --tab: 0 STYLE, 1 VALUES, 2 CONTROLS. */
+    void selectTabIndex (int i)
+    {
+        if (tabs != nullptr) tabs->setCurrentTabIndex (juce::jlimit (0, 2, i));
     }
 
     /** Ставит страницам вкладок LookAndFeel окна. Вызывается редактором
@@ -456,6 +516,10 @@ private:
 class SettingsCard : public CardOverlay
 {
 public:
+    /** Пересобирает список тем. Вызывается при каждом открытии: тема могла
+        появиться на диске уже после старта. */
+    void refreshThemeList() { rebuildThemeList(); }
+
     SettingsCard() : CardOverlay ("Settings")
     {
         title.setName ("card.Settings.title");
@@ -549,6 +613,11 @@ public:
         // Перечитываем каталоги: тема могла появиться или измениться.
         ThemeManager::get().rescan();
         const auto& all = ThemeManager::get().getThemes();
+        {
+            juce::String dbg = "theme list: " + juce::String (all.size()) + " =";
+            for (const auto& t : all) dbg << " [" << t.name << "]";
+            juce::Logger::writeToLog (dbg);
+        }
         for (int i = 0; i < all.size(); ++i)
         {
             themeBox->addItem (all[i].name, i + 1);
@@ -654,7 +723,7 @@ private:
 // ---------------------------------------------------------------------------
 /** Тексты шапки. Одно место для всех окон и плагинов на этой библиотеке. */
 static constexpr const char* kAppTitle = "SurgeUI";
-static constexpr const char* kAppSubtitle = "TREMOLO  -  AUTO-PAN  -  DOPPLER";
+static constexpr const char* kAppSubtitle = "Demo application";
 
 class DemoEditor : public juce::AudioProcessorEditor,
                    private juce::Timer,
@@ -705,9 +774,93 @@ public:
         aboutInfo.website     = "https://omega9.web.app";
         aboutInfo.websiteLabel = "omega9.web.app";
 
+        // Пресеты создаются до плашек: полоса стоит в шапке и переживает
+        // открытие/закрытие карточек.
+        presets = std::make_unique<surge::PresetManager> (proc.apvts, "SurgeUIDemo");
+        {
+            std::vector<surge::PresetTemplate> factory;
+            factory.push_back ({ "Init", {} });
+            factory.push_back ({ "Slow Sweep", { { "TremRate", 0.3f }, { "TremDepth", 70.0f } } });
+            factory.push_back ({ "Fast Chop",  { { "TremRate", 8.0f }, { "TremDepth", 90.0f } } });
+            factory.push_back ({ "Wide Pan",   { { "PanDepth", 85.0f }, { "PanRate", 0.5f } } });
+            presets->setFactoryPresets (factory);
+        }
+        presetBar = std::make_unique<surge::PresetBar> (*presets);
+        presetBar->setShowSaveExport (false);
+        addAndMakeVisible (*presetBar);
+
+        // Клик по ИМЕНИ открывает плашку, где есть сохранение и экспорт.
+        // Сам список открывается только стрелкой комбобокса — так же, как
+        // в Autophony, иначе «нажал на имя — ничего» снова повторится.
+        presetBar->onNameClicked = [this] { showPresetCard(); };
+
+        presetCard = std::make_unique<surge::PresetCard> (*presets);
+        addChildComponent (*presetCard);
+
+        // Регистрируем в менеджере плашек и СРАЗУ скрываем: addChildComponent
+        // оставляет компонент видимым, и карточка висела поверх окна с
+        // самого запуска.
+        cards.add (*presetCard);
+        presetCard->setVisible (false);
+        cards.addOpener (*presetBar);
+
+        presetCard->onClose = [this] { hidePresetCard(); };
+        presetCard->onPresetChosen = [this] (int)
+        {
+            hidePresetCard();
+            if (presetBar != nullptr) presetBar->refresh();
+        };
+        presetCard->onSaveRequested = [this]
+        {
+            hidePresetCard();
+            if (presetBar != nullptr) presetBar->refresh();
+        };
+
         aboutCard = new AboutCard (aboutInfo);
-        aboutCard->addLink ("Website: omega9.web.app", "https://omega9.web.app");
-        aboutCard->addLine ("Vibecoded with GigaChat Reason");
+        // Диагностика цветов полей (временно).
+        if (dev::has ("--color-debug"))
+            juce::Timer::callAfterDelay (900, [safe = juce::Component::SafePointer<DemoEditor> (this)]
+            {
+                if (safe == nullptr) return;
+                auto* te = safe->findTextEditor();
+                if (te == nullptr) { juce::Logger::writeToLog ("te: none"); return; }
+                juce::Logger::writeToLog ("te sameLnf=" + juce::String ((&te->getLookAndFeel() == &safe->getLookAndFeel()) ? "yes" : "no")
+                    + " bg=" + te->findColour (juce::TextEditor::backgroundColourId).toDisplayString (true)
+                    + " text=" + te->findColour (juce::TextEditor::textColourId).toDisplayString (true)
+                    + " outline=" + te->findColour (juce::TextEditor::outlineColourId).toDisplayString (true)
+                    + " hl=" + te->findColour (juce::TextEditor::highlightColourId).toDisplayString (true));
+            });
+
+        // Dev-ключ --theme=Clinical выбирает тему на старте.
+        if (const auto themeName = dev::value ("--theme"); themeName.isNotEmpty())
+            juce::Timer::callAfterDelay (600, [themeName]
+            {
+                ThemeManager::get().setThemeByName (themeName);
+            });
+
+        // Dev-ключ --show-settings открывает настройки на старте.
+        if (dev::has ("--show-settings"))
+            juce::Timer::callAfterDelay (700, [safe = juce::Component::SafePointer<DemoEditor> (this)]
+            {
+                if (safe != nullptr) safe->showSettings();
+            });
+
+        // Dev-ключ --tab=values|style|controls выбирает вкладку.
+        if (const auto tab = dev::value ("--tab"); tab.isNotEmpty())
+            juce::Timer::callAfterDelay (800, [safe = juce::Component::SafePointer<DemoEditor> (this), tab]
+            {
+                if (safe == nullptr || safe->controlsPanel == nullptr) return;
+                const int idx = tab.equalsIgnoreCase ("values") ? 1
+                              : tab.equalsIgnoreCase ("controls") ? 2 : 0;
+                safe->controlsPanel->selectTabIndex (idx);
+            });
+
+        // Dev-ключ --show-about открывает плашку на старте.
+        if (dev::has ("--show-about"))
+            juce::Timer::callAfterDelay (700, [safe = juce::Component::SafePointer<DemoEditor> (this)]
+            {
+                if (safe != nullptr) safe->showAbout();
+            });
         addChildComponent (aboutCard);
         cards.add (*aboutCard);
 
@@ -809,6 +962,16 @@ public:
         dial->setHarmonic (3, juce::dontSendNotification);
         dial->setFundamental (98.0);          // G2 как у чистой гитары
         dial->setTooltip ("Click, drag or scroll to pick the harmonic; right-click passes the drag through");
+
+        // Dev-ключ --dial-state=frozen|off|sing|idle задаёт состояние шкалы,
+        // чтобы проверить знак паузы снимком. В release ключа нет.
+        {
+            const auto st = dev::value ("--dial-state");
+            if (st == "frozen")      dial->setState (HarmonicDial::State::Frozen);
+            else if (st == "off")    dial->setState (HarmonicDial::State::Off);
+            else if (st == "sing")   dial->setState (HarmonicDial::State::Sing);
+            else if (st == "idle")   dial->setState (HarmonicDial::State::Idle);
+        }
         addAndMakeVisible (dial);
         dialButton = new juce::TextButton ("STATE");
         dialButton->setTooltip ("Cycle Off / Idle / Sing / Frozen");
@@ -839,14 +1002,17 @@ public:
         resetButton->onClick = [this] { resetAll(); updateUndoState(); };
         // Обычные иконки отмены/повтора: изогнутая стрелка над дугой (↶ / ↷),
         // а не прямые стрелки, которые читаются как «в лево / в право».
-        undoButton = new juce::TextButton (juce::CharPointer_UTF8 ("\xe2\x86\xb6"));
-        undoButton->setTitle ("Undo");
-        undoButton->setTooltip ("Undo the last parameter change"); addAndMakeVisible (undoButton);
-        undoButton->onClick = [this] { proc.undo.undo(); refreshAll(); updateUndoState(); };
-        redoButton = new juce::TextButton (juce::CharPointer_UTF8 ("\xe2\x86\xb7"));
-        redoButton->setTitle ("Redo");
-        redoButton->setTooltip ("Redo the last undone change"); addAndMakeVisible (redoButton);
-        redoButton->onClick = [this] { proc.undo.redo(); refreshAll(); updateUndoState(); };
+        // UNDO и REDO — одна плитка с двумя половинами. Порядок задаёт
+        // компонент: левая половина всегда UNDO, правая всегда REDO.
+        // Раньше это были две кнопки, и раскладка справа налево ставила
+        // их в обратном порядке при каждом пересчёте шапки.
+        undoRedo = new SplitButton (juce::CharPointer_UTF8 ("\xe2\x86\xb6"),
+                                    juce::CharPointer_UTF8 ("\xe2\x86\xb7"));
+        undoRedo->setTitle ("Undo / Redo");
+        undoRedo->setTooltip ("Left half: undo the last change. Right half: redo it.");
+        addAndMakeVisible (undoRedo);
+        undoRedo->onLeft  = [this] { proc.undo.undo(); refreshAll(); updateUndoState(); };
+        undoRedo->onRight = [this] { proc.undo.redo(); refreshAll(); updateUndoState(); };
         abButton = new ABCompare(); addAndMakeVisible (abButton);
         abButton->onSelect = [this] (int slot)
         {
@@ -862,6 +1028,24 @@ public:
         };
         abButton->setTooltip ("A>B: click A or B to pick a slot; the arrow copies the active slot into the other one");
         randomButton = new DiceButton(); addAndMakeVisible (randomButton);
+
+        // Dev-ключи для проверки действий без мыши:
+        //   --ab-slot=A|B  — выбрать слот
+        //   --ab-copy      — нажать стрелку копирования (то же, что клик)
+        if (dev::value ("--ab-slot") == "B" || dev::has ("--ab-copy"))
+            juce::Timer::callAfterDelay (600, [safe = juce::Component::SafePointer<DemoEditor> (this)]
+            {
+                if (safe == nullptr) return;
+                if (dev::value ("--ab-slot") == "B") safe->selectSlot (1);
+            });
+        if (dev::has ("--ab-copy"))
+            juce::Timer::callAfterDelay (900, [safe = juce::Component::SafePointer<DemoEditor> (this)]
+            {
+                if (safe == nullptr) return;
+                if (safe->abButton->onCopy) safe->abButton->onCopy();
+                juce::Logger::writeToLog ("ab-copy: active="
+                                          + juce::String (safe->abButton->getActive()));
+            });
         randomButton->onClick = [this] { randomize(); };
 
         // Проверка упаковки шапки: переменная окружения прячет DICE и AB,
@@ -874,7 +1058,7 @@ public:
         //   ab         — скрыть только AB
         //   both / 1   — скрыть обе (прежнее поведение)
         //   0 / пусто  — полная шапка
-        const auto headerVariant = juce::SystemStats::getEnvironmentVariable ("SURGEUI_HEADER_MINIMAL", "0");
+        const auto headerVariant = dev::value ("--header-minimal");
         const bool hideDice = headerVariant == "1" || headerVariant == "both" || headerVariant == "dice";
         const bool hideAb   = headerVariant == "1" || headerVariant == "both" || headerVariant == "ab";
 
@@ -1688,8 +1872,8 @@ public:
         {
             const std::array<std::pair<const char*, juce::Component*>, 7> hdr {{
                 { "header.settings", settingsButton }, { "header.help", helpButton },
-                { "header.dice",     randomButton },   { "header.undo", undoButton },
-                { "header.redo",     redoButton },     { "header.ab",   abButton },
+                { "header.dice",     randomButton },   { "header.undo", undoRedo },
+                { "header.ab",       abButton },
                 { "header.reset",    resetButton } }};
             for (const auto& [name, c] : hdr)
                 if (c != nullptr)
@@ -2029,9 +2213,9 @@ public:
         return out;
     }
 
-    std::array<juce::Component*, 7> headerComponents() const
+    std::array<juce::Component*, 6> headerComponents() const
     {
-        return { settingsButton, helpButton, randomButton, undoButton, redoButton, abButton, resetButton };
+        return { settingsButton, helpButton, randomButton, undoRedo, abButton, resetButton };
     }
 
     juce::Component* headerItemAt (juce::Point<int> p) const
@@ -2046,8 +2230,7 @@ public:
         if (c == settingsButton) return "header.settings";
         if (c == helpButton)     return "header.help";
         if (c == randomButton)   return "header.dice";
-        if (c == undoButton)     return "header.undo";
-        if (c == redoButton)     return "header.redo";
+        if (c == undoRedo)       return "header.undo";
         if (c == abButton)       return "header.ab";
         if (c == resetButton)    return "header.reset";
         return {};
@@ -2150,6 +2333,50 @@ public:
         buildHeader();
         placeFromModel();
 
+        // Страховка от «прилипания» к правому краю. Пересчёт в модели
+        // зависит от масштаба прошлого прохода и при ресайзе даёт разный
+        // результат, а кнопки каждый раз оказывались у кромки. Здесь
+        // отступ проверяется в экранных пикселях и, если его нет, группа
+        // действий сдвигается целиком.
+        {
+            int maxRight = 0;
+            for (auto* c : headerComponents())
+                if (c != nullptr && c->isVisible())
+                    maxRight = juce::jmax (maxRight, c->getRight());
+
+            const int limit = getWidth() - HIG::headerPadding;
+            if (maxRight > limit)
+            {
+                const int d = maxRight - limit;
+                for (auto* c : headerComponents())
+                    if (c != nullptr)
+                        c->setBounds (c->getBounds().translated (-d, 0));
+            }
+        }
+
+        // Полоса пресетов занимает свободное место между заголовком и
+        // первым действием. Границы действий известны после placeFromModel,
+        // поэтому считается здесь, а не в buildHeader.
+        if (presetBar != nullptr)
+        {
+            const int x0 = HIG::titleX + HIG::titleWidth + 16;
+            int clusterLeft = getWidth() - HIG::headerPadding;
+            for (auto* c : headerComponents())
+                if (c != nullptr && c->isVisible())
+                    clusterLeft = juce::jmin (clusterLeft, c->getX());
+
+            const int w = clusterLeft - 16 - x0;
+            if (w >= 160)
+            {
+                presetBar->setBounds (x0, (HIG::headerHeight - 26) / 2, juce::jmin (420, w), 26);
+                presetBar->setVisible (true);
+            }
+            else
+            {
+                presetBar->setVisible (false);
+            }
+        }
+
     }
 
     void timerCallback() override
@@ -2214,15 +2441,46 @@ public:
         showSettings();
     }
 
+    static juce::Component* findByID (juce::Component* c, const juce::String& id)
+    {
+        if (c == nullptr) return nullptr;
+        if (c->getComponentID() == id) return c;
+        for (auto* child : c->getChildren())
+            if (auto* hit = findByID (child, id)) return hit;
+        return nullptr;
+    }
+
+    juce::Component* findTextEditor() const
+    {
+        return findByID (controlsPanel, "values.text.one");
+    }
+
     void showSettings()
     {
         closeAllCards();
+        if (settingsCard != nullptr) settingsCard->refreshThemeList();
         // Высота считается из раскладки: заголовок 36, тема 28, переключатель
         // 24, подсказки 32 и 22, кнопка Controls 26, плюс отступы и поля
         // плашки. Жёсткие 200 px обрезали кнопку «Show all controls»,
         // и плашку Controls нельзя было открыть вовсе.
         cards.show (*settingsCard, *this, -1, 372);
         settingsButton->setCardOpen (true);
+    }
+
+    void showPresetCard()
+    {
+        if (presetCard == nullptr) return;
+        if (presetCard->isVisible()) { hidePresetCard(); return; }
+
+        closeAllCards();
+        presetCard->refresh();
+        cards.show (*presetCard, *this, 520, 190);
+        presetCard->toFront (true);
+    }
+
+    void hidePresetCard()
+    {
+        if (presetCard != nullptr) cards.hide (*presetCard);
     }
 
     void hideSettings()
@@ -2261,7 +2519,9 @@ public:
                     row = 1;
                     if (! row2Started)
                     {
-                        headerCursorX = win.getWidth() - HIG::headerPadding;
+                        headerCursorX = juce::roundToInt (((float) getWidth()
+                                                          - (float) HIG::headerPadding)
+                                                          / (lastScale > 0.01f ? lastScale : 1.0f));
                         headerCursorX = (headerCursorX / Grid::cell) * Grid::cell;
                         row2Started = true;
                     }
@@ -2278,18 +2538,35 @@ public:
         if (! model.has ("title"))
             putNode ("title", Defaults::titleArea(), {}, 4, 4, false);
 
-        headerCursorX = win.getWidth() - HIG::headerPadding;
+        // Поле справа — 24 экранных пикселя: делим на масштаб модели,
+        // иначе после умножения остаётся 24*sc и ряд липнет к краю.
+        headerCursorX = juce::roundToInt (((float) getWidth() - (float) (HIG::headerPadding
+                                                                            + Grid::cell))
+                                          / (lastScale > 0.01f ? lastScale : 1.0f));
         headerCursorX = (headerCursorX / Grid::cell) * Grid::cell;
         row2Started = false;
+        juce::Logger::writeToLog ("header: W=" + juce::String (getWidth())
+                                  + " scale=" + juce::String (lastScale, 4)
+                                  + " scaleW=" + juce::String (lastScaleW, 4)
+                                  + " cursor=" + juce::String (headerCursorX)
+                                  + " rightScreen=" + juce::String (headerCursorX * lastScale, 1));
+
+        // Иконочные кнопки (шестерня, «?», DICE) рисуют плитку по всей
+        // ширине компонента, а SplitButton и ABCompare — с отступом, поэтому
+        // при одном шаге их зазор выходил вдвое меньше. Добавка выравнивает
+        // просвет по плиткам: 14 px, как у Undo/Redo и A/B.
+        const int iconGapExtra = 8;
 
         place ("header.settings", settingsButton, size);
+        headerCursorX -= iconGapExtra;
         place ("header.help",     helpButton,     size);
+        headerCursorX -= iconGapExtra;
         place ("header.dice",     randomButton,   size);
 
-        headerCursorX -= HIG::groupGap - gap;
-        place ("header.undo", undoButton, size);
-        place ("header.redo", redoButton, size);
-        headerCursorX -= HIG::groupGap - gap;
+        // Один шаг для всех кнопок: раньше между группами добавлялся
+        // groupGap, и зазор A/B ↔ Undo был шире остальных.
+        place ("header.undo", undoRedo, size * 2);
+        headerCursorX -= gap;
 
         // AB — три квадрата подряд: A, стрелка, B. Ширина считается из тех
         // же size/gap, что и у одиночных кнопок, поэтому ряд ровный.
@@ -2297,7 +2574,7 @@ public:
         {
             auto r = juce::Rectangle<int> (headerCursorX - abW, inset, abW, size);
             putNode ("header.ab", r, {}, 0, 0, false);
-            headerCursorX = r.getX() - HIG::groupGap;
+            headerCursorX = r.getX() - gap;
         }
 
         place ("header.reset", resetButton, size);
@@ -2352,8 +2629,7 @@ public:
             { "header.settings", settingsButton },
             { "header.help",     helpButton },
             { "header.dice",     randomButton },
-            { "header.undo",     undoButton },
-            { "header.redo",     redoButton },
+            { "header.undo",     undoRedo },
             { "header.ab",       abButton },
             { "header.reset",    resetButton },
         };
@@ -2576,13 +2852,19 @@ public:
     /** Скопировать активный слот в другой и переключиться на него. */
     void copyActiveToOther()
     {
+        // Описание A/B: «скопировать настройки из выбранного слота в
+        // другой». Выбор при этом не меняется — иначе копия и переход
+        // выглядят как одно действие, и непонятно, что произошло.
         saveActiveSlot();
         const int other = 1 - activeSlot;
         slots[(size_t) other] = slots[(size_t) activeSlot].createCopy();
-        activeSlot = other;
-        proc.apvts.replaceState (slots[(size_t) activeSlot].createCopy());
-        abButton->setActive (activeSlot);
-        refreshAll();
+
+        // FabFilter: Copy копирует активное состояние в неактивное и
+        // ОСТАЁТСЯ на текущем; переключает только кнопка A/B. Действие
+        // показывает вспышка слота-получателя (значения могут совпадать).
+        abButton->flashInactive();
+        juce::Logger::writeToLog ("ab-copy: " + juce::String (activeSlot ? "B" : "A")
+                                  + " -> " + juce::String (other ? "B" : "A"));
     }
 
     void saveActiveSlot()
@@ -2593,8 +2875,11 @@ public:
     /** Кнопки undo/redo показывают, когда действие недоступно. */
     void updateUndoState()
     {
-        if (undoButton) undoButton->setEnabled (proc.undo.canUndo());
-        if (redoButton) redoButton->setEnabled (proc.undo.canRedo());
+        if (undoRedo != nullptr)
+        {
+            undoRedo->setLeftEnabled  (proc.undo.canUndo());
+            undoRedo->setRightEnabled (proc.undo.canRedo());
+        }
     }
 
     void resetAll()
@@ -2665,6 +2950,12 @@ private:
     juce::Rectangle<int> helpButtonArea, diceButtonArea;
     juce::TextButton* helpButton = nullptr;
     SettingsButton* settingsButton = nullptr;
+
+    /** Пресеты: та же полоса, что у любого плагина на SurgeUI. Демо держит
+        свой банк фабричных пресетов, чтобы было видно, как он работает. */
+    std::unique_ptr<surge::PresetManager> presets;
+    std::unique_ptr<surge::PresetBar> presetBar;
+    std::unique_ptr<surge::PresetCard> presetCard;
     juce::TooltipWindow* tooltip = nullptr;
     HelpCard* helpCard = nullptr;
     /** One manager for every card: one open at a time, click outside and Esc
@@ -2705,7 +2996,7 @@ private:
     /** Size the layout was resolved for; resized() re-applies at another one. */
     juce::Point<int> initialLayoutSize { 0, 0 };
     SettingsCard* settingsCard = nullptr;
-    juce::TextButton* undoButton = nullptr, *redoButton = nullptr;
+    SplitButton* undoRedo = nullptr;
     ABCompare* abButton = nullptr;
 
     std::array<Module, 3> modules {};

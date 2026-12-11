@@ -122,14 +122,21 @@ void SettingsButton::paintButton (juce::Graphics& g, bool over, bool down)
     const auto plate = SurgeLookAndFeel::buttonPlate (*this);
 
     // Плитка как у всех кнопок: шестерёнка — такая же кнопка, не значок.
-    juce::ColourGradient bg (t.btn.brighter (over ? 0.18f : 0.05f), plate.getX(), plate.getY(),
-                             t.btn.darker (down ? 0.35f : 0.10f), plate.getX(), plate.getBottom(), false);
-    g.setGradientFill (bg);
-    g.fillRoundedRectangle (plate, 7.0f);
-    g.setColour (cardOpen ? t.trem : t.stroke);
-    g.drawRoundedRectangle (plate, 7.0f, cardOpen ? 1.8f : 1.0f);
-    g.setColour (t.metalHi.withAlpha (0.08f));
-    g.drawRoundedRectangle (plate.reduced (1.5f), 6.0f, 1.0f);
+    // Та же плоская плитка, что у остальных кнопок шапки: ровная заливка,
+    // светлая линия по верхней кромке, тонкая рамка. Градиент остался
+    // только у панелей, где он означает объём, а не кнопку.
+    const float radius = 5.0f;
+    auto face = t.btn;
+    if (down)      face = face.darker (0.16f);
+    else if (over) face = face.brighter (0.10f);
+
+    g.setColour (face);
+    g.fillRoundedRectangle (plate, radius);
+    g.setColour (t.metalHi.withAlpha (0.12f));
+    g.drawHorizontalLine (juce::roundToInt (plate.getY() + 1.0f),
+                          plate.getX() + radius, plate.getRight() - radius);
+    g.setColour (cardOpen ? t.trem : t.stroke.interpolatedWith (t.metalHi, 0.55f));
+    g.drawRoundedRectangle (plate, radius, cardOpen ? 1.6f : 1.0f);
 
     // Иконка идёт через общий реестр: тема может подменить её картинкой,
     // иначе рисуется процедурная шестерёнка. Поле и вес штриха — общие.

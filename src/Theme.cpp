@@ -86,7 +86,7 @@ juce::Font Theme::font (const juce::String& role, float height, bool bold) const
 Theme Theme::defaultTheme()
 {
     Theme t;
-    t.name = "default";
+    t.name = "Default";
     t.bg       = c (0x111110);
     t.panel    = c (0x1a1917);
     t.panelHi  = c (0x242220);
@@ -385,6 +385,20 @@ juce::File ThemeManager::themesRoot()
             return dir;
     }
 
+    // Запуск из файлового менеджера: рабочий каталог может быть где угодно
+    // (обычно home), а демо лежит в build/.../Release. Поднимаемся вверх от
+    // папки исполняемого файла — так дерево исходников находится всегда.
+    {
+        auto dir = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                       .getParentDirectory();
+        for (int up = 0; up < 5 && dir.isDirectory(); ++up)
+        {
+            if (auto t = dir.getChildFile ("themes"); t.isDirectory())
+                return t;
+            dir = dir.getParentDirectory();
+        }
+    }
+
     // Ничего не нашли — возвращаем ожидаемый путь, чтобы ошибка была предсказуемой.
     return candidates[0].getChildFile ("themes");
 }
@@ -496,8 +510,15 @@ void ThemeManager::setThemeByName (const juce::String& name)
 
 void ThemeManager::add (ThemeAware* client)
 {
-    if (client != nullptr && ! clients.contains (client))
-        clients.add (client);
+    if (client == nullptr || clients.contains (client))
+        return;
+
+    clients.add (client);
+
+    // Новый клиент сразу получает ТЕКУЩУЮ тему. Без этого компонент жил с
+    // цветами JUCE до первой смены темы: именно так текстовые поля в VALUES
+    // оставались системного серо-синего цвета, хотя палитра тёплая.
+    client->applyTheme (theme);
 }
 
 void ThemeManager::remove (ThemeAware* client) { clients.removeAllInstancesOf (client); }

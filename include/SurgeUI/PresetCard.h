@@ -3,6 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <SurgeUI/CardOverlay.h>
 #include <SurgeUI/Presets.h>
+#include <SurgeUI/SplitButton.h>
 
 namespace surge
 {
@@ -51,7 +52,10 @@ protected:
 private:
     PresetManager& presets;
     juce::Label title;
-    juce::TextButton previous { "<" }, next { ">" }, save { "SAVE" };
+    /** Как и в полосе на панели: обе стрелки — одна плитка из двух половин. */
+    SplitButton step { juce::String::fromUTF8 ("\xe2\x80\xb9"),
+                       juce::String::fromUTF8 ("\xe2\x80\xba") };
+    juce::TextButton save { "SAVE" };
     juce::TextButton exportPreset { "Export VST Preset" };
     juce::ComboBox box;
 

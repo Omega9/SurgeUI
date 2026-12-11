@@ -23,7 +23,22 @@ ModulePanel::ModulePanel (const juce::String& t, juce::Colour c)
 
 ModulePanel::~ModulePanel() { ThemeManager::get().remove (this); }
 
-void ModulePanel::applyTheme (const Theme& t) { theme = t; repaint(); }
+void ModulePanel::applyTheme (const Theme& t)
+{
+    theme = t;
+
+    // Списки-образцы внутри панели задавали фон один раз при создании и
+    // после смены темы оставались тёмными (белый текст на чёрном).
+    for (auto* child : getChildren())
+        if (auto* lb = dynamic_cast<juce::ListBox*> (child))
+        {
+            lb->setColour (juce::ListBox::backgroundColourId, t.glass);
+            lb->setColour (juce::ListBox::outlineColourId, t.stroke);
+            lb->setColour (juce::ListBox::textColourId, t.text);
+        }
+
+    repaint();
+}
 
 void ModulePanel::setEnabled (bool on)
 {

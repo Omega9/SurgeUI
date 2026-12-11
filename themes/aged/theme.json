@@ -1,5 +1,5 @@
 {
-  "name": "aged (TrePan)",
+  "name": "Aged",
   "colours": {
     "bg": "#111110",
     "panel": "#1a1917",
@@ -34,7 +34,13 @@
     "menuHighlight": "#3a3730"
   },
   "fonts": {
-    "fontTitle": ["DejaVu Serif", 1.0],
-    "fontBody": ["DejaVu Sans", 1.0]
+    "fontTitle": [
+      "DejaVu Serif",
+      1.0
+    ],
+    "fontBody": [
+      "DejaVu Sans",
+      1.0
+    ]
   }
 }

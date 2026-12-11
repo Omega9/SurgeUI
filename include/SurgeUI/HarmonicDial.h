@@ -32,6 +32,8 @@ public:
 
     HarmonicDial();
 
+    ~HarmonicDial() override;
+
     void applyTheme (const Theme&) override;
     void paint (juce::Graphics&) override;
     void resized() override;

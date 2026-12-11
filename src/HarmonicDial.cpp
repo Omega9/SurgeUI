@@ -19,7 +19,13 @@ HarmonicDial::HarmonicDial()
     setWantsKeyboardFocus (true);
     setTitle ("Harmonic dial");
     setMouseClickGrabsKeyboardFocus (true);
+
+    // Смена темы: без подписки компонент навсегда остаётся
+    // с коричневой темой по умолчанию.
+    ThemeManager::get().add (this);
 }
+
+HarmonicDial::~HarmonicDial() { ThemeManager::get().remove (this); }
 
 void HarmonicDial::applyTheme (const Theme& t) { theme = t; repaint(); }
 
@@ -293,7 +299,7 @@ void HarmonicDial::paint (juce::Graphics& g)
     }
 
     // Деления: вертикальные риски от низа шкалы к верху, крупные — с подписью.
-    const float tickTop   = s.getY() + 6.0f;
+    const float tickTop    = s.getY() + 6.0f;
     const float tickBottom = s.getBottom() - 6.0f;
     for (int n = 1; n <= numHarmonics; ++n)
     {
@@ -308,11 +314,10 @@ void HarmonicDial::paint (juce::Graphics& g)
         const float w = isSel ? 2.0f : 1.0f;
         g.fillRect (juce::Rectangle<float> (x - w * 0.5f, tickTop, w, tickBottom - tickTop));
 
-        g.setFont (th.font ("body", 12.0f));
-        g.setColour (over ? th.textDim.withAlpha (0.3f) : (isSel ? th.text : th.textDim));
-        const juce::String label = juce::String ((juce::uint32) n) + juce::String::fromUTF8 ("\xc3\x97");
-        g.drawText (label, juce::Rectangle<float> (x - 20.0f, s.getY() + 2.0f, 40.0f, 14.0f),
-                    juce::Justification::centred, false);
+        // Подписи «n×» стоят на широкой части клина и раньше терялись на
+        // нём. Теперь они выше на 3 px, крупнее, с тёмной подложкой-тенью и
+        // полной яркостью текста — читаются и на светлой, и на тёмной теме.
+
     }
 
     // Стрелка на всю высоту шкалы: тонкая линия плюс широкий клин сверху,
@@ -348,17 +353,76 @@ void HarmonicDial::paint (juce::Graphics& g)
     g.strokePath (head, juce::PathStrokeType (1.0f));
 
     // Нецветовые маркеры состояния.
-    if (state == State::Frozen)
+    // Маркер состояния рисуется ПОВЕРХ клина, в его широкой части, как и
+    // раньше. Один размер для всех состояний (18x18): тёмная подложка даёт
+    // контраст на светлой кости, а сам знак — почти белый, поэтому читается
+    // и на светлой, и на тёмной теме.
+    // ВРЕМЕННО ОТКЛЮЧЕНО (идея 0020): знаки читаются, но выглядят плохо.
+    // Код оставлен, чтобы вернуться к нему с другой формой знака.
+    static constexpr bool showStateMarks = false;
+    if (showStateMarks)
     {
-        g.setColour (th.panel.withAlpha (0.9f));
-        g.fillRect (needleX - 6.0f, s.getCentreY() - 7.0f, 3.0f, 14.0f);
-        g.fillRect (needleX + 3.0f, s.getCentreY() - 7.0f, 3.0f, 14.0f);
+        const float markSize = 18.0f;
+        const juce::Rectangle<float> mark (needleX - markSize * 0.5f,
+                                           s.getY() + 16.0f, markSize, markSize);
+
+        const bool hasMark = (state == State::Frozen || state == State::Off
+                              || state == State::Sing);
+        if (hasMark)
+        {
+            g.setColour (th.bg.withAlpha (0.88f));
+            g.fillRoundedRectangle (mark, 3.0f);
+            g.setColour (th.panelHi.withAlpha (0.35f));
+            g.drawRoundedRectangle (mark, 3.0f, 1.0f);
+        }
+
+        const auto c = mark.getCentre();
+        g.setColour (th.text);
+
+        if (state == State::Frozen)
+        {
+            // Пауза: два штриха 4x11, зазор 4 — читается и в 18 px.
+            const float bw = 5.0f, bh = 12.0f, gapB = 3.5f;
+            g.fillRect (c.x - gapB - bw, c.y - bh * 0.5f, bw, bh);
+            g.fillRect (c.x + gapB,      c.y - bh * 0.5f, bw, bh);
+        }
+        else if (state == State::Off)
+        {
+            const float r = 5.0f;
+            g.drawLine (c.x - r, c.y - r, c.x + r, c.y + r, 2.2f);
+            g.drawLine (c.x + r, c.y - r, c.x - r, c.y + r, 2.2f);
+        }
+        else if (state == State::Sing)
+        {
+            // Точка записи: тот же размер подложки, чтобы все состояния
+            // занимали одинаковое место.
+            g.fillEllipse (c.x - 4.5f, c.y - 4.5f, 9.0f, 9.0f);
+        }
     }
-    if (state == State::Off)
+
+    // Подписи «n×» — ПОСЛЕ стрелки: они должны лежать поверх неё, иначе
+    // клин закрашивал ту цифру, под которой стоял. Подложка-тень держит
+    // контраст и на светлой стрелке, и на тёмной шкале.
+    for (int n = 1; n <= numHarmonics; ++n)
     {
-        g.setColour (th.panel.withAlpha (0.85f));
-        g.drawLine (needleX - 4.0f, s.getCentreY() - 4.0f, needleX + 4.0f, s.getCentreY() + 4.0f, 1.6f);
-        g.drawLine (needleX + 4.0f, s.getCentreY() - 4.0f, needleX - 4.0f, s.getCentreY() + 4.0f, 1.6f);
+        const float x = xForHarmonic ((double) n);
+        const bool over = (maxHarmonic > 0 && n > maxHarmonic);
+        const bool isSel = (n == sel);
+
+        const auto label = juce::String ((juce::uint32) n) + juce::String::fromUTF8 ("\xc3\x97");
+        const float labelW = 22.0f, labelH = 14.0f;
+        auto labelRect = juce::Rectangle<float> (x - labelW * 0.5f, s.getY() + 1.0f,
+                                                 labelW, labelH);
+        labelRect = labelRect.constrainedWithin (s);
+
+        // Подложка непрозрачная: подпись лежит ПОВЕРХ клина, и без неё
+        // светлая кость съедала цифру.
+        g.setColour (th.bg.withAlpha (0.92f));
+        g.fillRoundedRectangle (labelRect.reduced (1.0f, 0.0f), 3.0f);
+
+        g.setFont (th.font ("body", 13.0f, true));
+        g.setColour (over ? th.textDim.withAlpha (0.40f) : th.text);
+        g.drawText (label, labelRect, juce::Justification::centred, false);
     }
 
     // Подпись: номер и частота/нота на одной строке под шкалой.

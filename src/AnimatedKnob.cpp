@@ -8,7 +8,13 @@ AnimatedKnob::AnimatedKnob()
     setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     setWantsKeyboardFocus (true);
     setTitle ("Knob");
+
+    // Смена темы: без подписки компонент навсегда остаётся
+    // с коричневой темой по умолчанию.
+    ThemeManager::get().add (this);
 }
+
+AnimatedKnob::~AnimatedKnob() { ThemeManager::get().remove (this); }
 
 void AnimatedKnob::applyTheme (const Theme& t) { theme = t; repaint(); }
 

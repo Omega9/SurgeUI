@@ -1,5 +1,7 @@
 #include "SurgeUI/AboutCard.h"
+#include "SurgeUI/HIG.h"
 #include "SurgeUI/Defaults.h"
+#include "SurgeUI/Logo.h"
 
 namespace surge
 {
@@ -109,10 +111,18 @@ void AboutCard::addCustom (std::unique_ptr<juce::Component> component, int heigh
 }
 
 // ------------------------------------------------------------------- layout
+void AboutCard::setLogoImage (const juce::Image& img)
+{
+    logoImage = img;
+    repaint();
+}
+
 void AboutCard::rebuildRows()
 {
     title.setText (info.name.isNotEmpty() ? info.name : "About", juce::dontSendNotification);
-    title.setFont (Defaults::cardTitleFont (theme));
+    // Название — ТЕМ ЖЕ шрифтом и кеглем, что в шапке: это один и тот же
+    // заголовок плагина, второй размер ему не нужен.
+    title.setFont (Defaults::titleFontFor (HIG::titleHeight, theme));
     title.setColour (juce::Label::textColourId, theme.text);
 
     juce::StringArray lines;
@@ -137,7 +147,7 @@ void AboutCard::applyTheme (const Theme& t)
     CardOverlay::applyTheme (t);
     title.setColour (juce::Label::textColourId, t.text);
     body.setColour (juce::Label::textColourId, t.textDim);
-    title.setFont (Defaults::cardTitleFont (t));
+    title.setFont (Defaults::titleFontFor (HIG::titleHeight, t));
     body.setFont (Defaults::cardBodyFont (t));
     repaint();
 }
@@ -152,8 +162,14 @@ int AboutCard::preferredHeight() const
 
 void AboutCard::layoutContent (juce::Rectangle<int> area)
 {
-    title.setBounds (area.removeFromTop (36));
-    area.removeFromTop (8);
+    // Логотип и название в одной строке (ideas/0017): знак слева, крупное
+    // имя справа. Высота строки задаётся логотипом, а не шрифтом.
+    const int headH = juce::jmax (52, (int) title.getFont().getHeight() + 10);
+    auto head = area.removeFromTop (headH);
+    logoArea = head.removeFromLeft (headH).reduced (2);
+    head.removeFromLeft (10);
+    title.setBounds (head);
+    area.removeFromTop (10);
 
     // Text grows with, but never eats, the room the added rows need.
     int wanted = 0;
@@ -195,6 +211,10 @@ bool AboutCard::handleClick (const juce::Point<int>& p)
 
 void AboutCard::paintContent (juce::Graphics& g)
 {
+    // Знак тот же, что в шапке: один образ на плагин, не два разных.
+    if (! logoArea.isEmpty())
+        Logo::draw (g, logoArea.toFloat(), theme, logoImage);
+
     // Links are drawn here: a Label would take the click that the card needs
     // to decide between "open link" and "close card".
     for (const auto& r : rows)

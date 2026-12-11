@@ -11,20 +11,18 @@ PresetCard::PresetCard (PresetManager& manager)
     title.setInterceptsMouseClicks (false, false);
     addAndMakeVisible (title);
 
-    for (auto* b : { &previous, &next, &save, &exportPreset })
+    for (auto* b : { &save, &exportPreset })
         addAndMakeVisible (*b);
 
     addAndMakeVisible (box);
 
-    previous.setConnectedEdges (juce::Button::ConnectedOnRight);
-    next.setConnectedEdges (juce::Button::ConnectedOnLeft);
-    previous.setTooltip ("Previous preset");
-    next.setTooltip ("Next preset");
+    addAndMakeVisible (step);
+    step.setTooltip ("Previous / next preset");
     save.setTooltip ("Save the current sound as a user preset");
     exportPreset.setTooltip ("Write this preset as a .vstpreset for the host browser");
 
-    previous.onClick = [this] { presets.previous(); refresh(); };
-    next.onClick     = [this] { presets.next();     refresh(); };
+    step.onLeft  = [this] { presets.previous(); refresh(); };
+    step.onRight = [this] { presets.next();     refresh(); };
 
     box.onChange = [this]
     {
@@ -99,8 +97,7 @@ void PresetCard::layoutContent (juce::Rectangle<int> a)
 
     // Row 1: [<] [ name ▾ ] [>]   SAVE
     auto row = a.removeFromTop (28);
-    previous.setBounds (row.removeFromLeft (30).reduced (0, 1));
-    next.setBounds (row.removeFromLeft (30).reduced (0, 1));
+    step.setBounds (row.removeFromLeft (60).reduced (0, 1));
     row.removeFromLeft (6);
     save.setBounds (row.removeFromRight (70).reduced (0, 1));
     row.removeFromRight (6);

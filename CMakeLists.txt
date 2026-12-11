@@ -33,6 +33,8 @@ add_library(SurgeUI STATIC
   src/HarmonicDial.cpp
   src/ModulePanel.cpp
   src/Defaults.cpp
+  src/SplitButton.cpp
+  src/Logo.cpp
   src/CardOverlay.cpp
   src/AboutCard.cpp
   src/CardManager.cpp
@@ -71,9 +73,14 @@ juce_add_gui_app(SurgeUIDemo
   COMPANY_NAME "Omega9")
 
 target_sources(SurgeUIDemo PRIVATE demo/Main.cpp)
+# Dev-ключи запуска (--show-about, --dial-state=…, --header-minimal=…).
+# В релизной сборке опция выключается: dev-кода там нет совсем.
+option(SURGEUI_DEV_TOOLS "Dev-only launch flags in the demo" ON)
+
 target_compile_definitions(SurgeUIDemo PRIVATE
   JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
-  JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_REPORT_APP_USAGE=0)
+  JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_REPORT_APP_USAGE=0
+  SURGEUI_DEV_TOOLS=$<BOOL:${SURGEUI_DEV_TOOLS}>)
 target_link_libraries(SurgeUIDemo PRIVATE
   SurgeUI
   juce::juce_audio_utils

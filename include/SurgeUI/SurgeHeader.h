@@ -25,6 +25,11 @@ public:
 
     void setTitle (const juce::String& text);
     void setSubtitle (const juce::String& text);
+
+    /** A mark drawn just left of the title, the way TrePan shows its drill:
+        one cap height wide, a small gap, and the title shifts right to make
+        room. An empty image leaves the title where it was. */
+    void setLogoImage (const juce::Image& image);
     const juce::String& getTitle() const noexcept { return titleText; }
     const juce::String& getSubtitle() const noexcept { return subtitleText; }
 
@@ -39,6 +44,12 @@ public:
     /** Bounds of the title block, in this component's coordinates. */
     juce::Rectangle<int> titleBounds() const;
 
+    /** Right edge of what the title block actually draws (logo plus the
+        word), in this component's coordinates. An editor that places a strip
+        next to the name uses this instead of guessing a width: the guess is
+        what let the preset bar draw over the title. */
+    int titleRight() const;
+
     void applyTheme (const Theme&) override;
     void resized() override;
     void paint (juce::Graphics&) override;
@@ -51,7 +62,8 @@ public:
         draws only inside it and never touches the rest of the window. */
     static void drawChrome (juce::Graphics&, juce::Rectangle<int> area,
                             const Theme&, const juce::String& title,
-                            const juce::String& subtitle);
+                            const juce::String& subtitle,
+                            const juce::Image& logo = {});
 
     /** Font of the title for a given strip height — the same rule TrePan
         uses, so the title keeps its weight when the window is short. */
@@ -67,6 +79,7 @@ private:
 
     std::vector<Entry> entries;
     juce::String titleText, subtitleText;
+    juce::Image logoImage;
     Theme theme;
     int nextSlot = 0;
 };

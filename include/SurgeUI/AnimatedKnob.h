@@ -14,6 +14,8 @@ public:
     AnimatedKnob();
 
     void paint (juce::Graphics&) override;
+    ~AnimatedKnob() override;
+
     void applyTheme (const Theme&) override;
 
     /** Called from a 30 Hz timer of the editor. */

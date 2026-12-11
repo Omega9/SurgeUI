@@ -15,7 +15,13 @@ PianoKeyboard::PianoKeyboard()
 {
     setMouseCursor (juce::MouseCursor::PointingHandCursor);
     setTitle ("Keyboard: click to play, right-click to mark");
+
+    // Смена темы: без подписки компонент навсегда остаётся
+    // с коричневой темой по умолчанию.
+    ThemeManager::get().add (this);
 }
+
+PianoKeyboard::~PianoKeyboard() { ThemeManager::get().remove (this); }
 
 void PianoKeyboard::applyTheme (const Theme& t) { theme = t; repaint(); }
 

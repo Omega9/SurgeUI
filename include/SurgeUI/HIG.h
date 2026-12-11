@@ -39,7 +39,9 @@ namespace HIG
     /** Title block. */
     inline constexpr int titleX           = 24;
     inline constexpr int titleY           = 4;
-    inline constexpr int titleWidth       = 380;
+    // 430, не 380: с логотипом слева от названия (как в TrePan) слово
+    // «Autophony» кеглем 50 занимает 305 px, и в 380 оно обрезалось.
+    inline constexpr int titleWidth       = 430;
     inline constexpr int titleHeight      = headerHeight - 8;
     inline constexpr float titleMin       = 30.0f;
     inline constexpr float titleMax       = 50.0f;

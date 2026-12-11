@@ -77,12 +77,17 @@ private:
         juce::Rectangle<int> bounds;
     };
 
+    /** Та же картинка, что у шапки: один знак на плагин. */
+    void setLogoImage (const juce::Image& img);
+
     void rebuildRows();
     juce::String versionLine() const;
     juce::String frameworkLine() const;
 
     Info info;
     juce::Label title, body;
+    juce::Rectangle<int> logoArea;
+    juce::Image logoImage;
     juce::StringArray extraLines;
     std::vector<Row> rows;
     std::vector<std::unique_ptr<juce::Component>> ownedCustom;
