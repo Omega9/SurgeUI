@@ -30,9 +30,10 @@ public:
         juce::String tagline;      // one line under the name
         juce::String description;  // optional paragraph, may contain newlines
         juce::String author;
-        /** Версия плагина. Пусто — берётся JucePlugin_VersionString, но он
-            виден только в коде плагина, не в статической библиотеке, поэтому
-            плагин передаёт значение явно (из того же CMake-макроса). */
+        /** Plugin version. Empty means JucePlugin_VersionString is used, but
+            that macro is visible only to the plugin's own code, not to a static
+            library, so the plugin passes the value explicitly (from the same
+            CMake macro). */
         juce::String version;
         juce::String website;
         juce::String websiteLabel;
@@ -42,8 +43,8 @@ public:
             and the About plate must never show two different marks. */
         juce::Image logo;
 
-        /** Свой файл знака: PNG/WebP с прозрачностью или SVG. Приоритетнее
-            `logo`, чтобы плагин мог положить векторный оригинал. */
+        /** The plugin's own mark as a file: PNG/WebP with alpha, or SVG. It
+            takes priority over `logo`, so a plugin can ship the vector original. */
         juce::File logoFile;
 
         /** Optional brand block: draws the mark and the name in one go.
@@ -96,7 +97,7 @@ private:
         juce::Rectangle<int> bounds;
     };
 
-    /** Та же картинка, что у шапки: один знак на плагин. */
+    /** The same picture as the header's: one mark per plugin. */
     void setLogoImage (const juce::Image& img);
 
     void rebuildRows();

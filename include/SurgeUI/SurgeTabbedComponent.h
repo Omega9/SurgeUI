@@ -5,10 +5,10 @@
 
 namespace surge
 {
-/** Рисует ТОЛЬКО полосу вкладок. Отдельный объект, а не сам компонент:
-    если TabbedComponent был бы LookAndFeel, страницы вкладок наследовали
-    бы его через sendLookAndFeelChange() и теряли SurgeLookAndFeel —
-    именно из-за этого слайдеры и тумблеры оставались системными. */
+/** Paints ONLY the tab strip. A separate object rather than the component
+    itself: if the TabbedComponent were the LookAndFeel, its pages would
+    inherit it through sendLookAndFeelChange() and lose SurgeLookAndFeel —
+    which is exactly why sliders and toggles stayed system-drawn. */
 class SurgeTabBarPainter : public juce::LookAndFeel_V4
 {
 public:
@@ -42,9 +42,9 @@ public:
     juce::Button* createTabBarExtrasButton() override;
 };
 
-/** Полоса вкладок в языке SurgeUI. Компонент остаётся обычным
-    TabbedComponent: LookAndFeel вкладок — отдельный SurgeTabBarPainter,
-    а страницы и их дети живут на SurgeLookAndFeel окна. */
+/** The tab strip in the SurgeUI language. The component stays an ordinary
+    TabbedComponent: the tab LookAndFeel is a separate SurgeTabBarPainter, and
+    the pages and their children live on the window's SurgeLookAndFeel. */
 class SurgeTabbedComponent : public juce::TabbedComponent,
                              public ThemeAware
 {

@@ -31,8 +31,8 @@ public:
         room. An empty image leaves the title where it was. */
     void setLogoImage (const juce::Image& image);
 
-    /** Знак файлом: SVG остаётся вектором, PNG/WebP сохраняют прозрачность.
-        Один файл на шапку и About — второй образ не нужен. */
+    /** The mark as a file: SVG stays vector, PNG/WebP keep their alpha.
+        One file for the header and About — no second image is needed. */
     void setLogoFile (const juce::File& file);
     const juce::String& getTitle() const noexcept { return titleText; }
     const juce::String& getSubtitle() const noexcept { return subtitleText; }

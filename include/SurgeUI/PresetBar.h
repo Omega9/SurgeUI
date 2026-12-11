@@ -56,8 +56,8 @@ private:
     bool showSaveExport = true;
     bool showExport = true;
     Theme theme = Theme::defaultTheme();
-    /** Обе стрелки — одна плитка с двумя половинами: порядок «назад / вперёд»
-        задаёт сам компонент, а не то, с какого края считает раскладка. */
+    /** Both arrows are one tile with two halves: the back / forward order is
+        set by the component itself, not by the edge the layout counts from. */
     SplitButton step { juce::String::fromUTF8 ("\xe2\x80\xb9"),
                        juce::String::fromUTF8 ("\xe2\x80\xba") };
     juce::TextButton save { "SAVE" }, exp { "VST3" };

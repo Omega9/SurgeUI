@@ -16,9 +16,10 @@ namespace Logo
 {
     /** Draws the mark into `area`, keeping its aspect ratio.
 
-        `image` — готовая картинка от плагина (как в Autophony). Если она
-        пустая, берётся `icons/logo` темы, а если нет и её — процедурный
-        знак. Одна функция на шапку и About: они не могут разойтись. */
+        `image` is a ready picture from the plugin (as in Autophony). When it
+        is empty, the theme's `icons/logo` is used, and failing that the
+        procedural mark. One function for the header and About: they cannot
+        drift apart. */
     void draw (juce::Graphics&, juce::Rectangle<float> area, const Theme&,
                const juce::Image& image = {});
 

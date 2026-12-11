@@ -20,8 +20,8 @@ public:
                            juce::Slider&) override;
     void drawToggleButton (juce::Graphics&, juce::ToggleButton&,
                            bool hover, bool down) override;
-    /** Квадрат с галочкой (чекбокс) или кружок с точкой (радио).
-        Радио-кнопки рисуются кружками, как маленькие свитчи. */
+    /** A square with a tick (checkbox) or a circle with a dot (radio).
+        Radio buttons are drawn as circles, like little switches. */
     void drawTickBox (juce::Graphics&, juce::Component&,
                       float x, float y, float w, float h,
                       bool ticked, bool isEnabled,
@@ -67,9 +67,9 @@ public:
     static juce::Rectangle<float> buttonPlate (const juce::Button& b);
     juce::Font getTextButtonFont (juce::TextButton&, int) override;
 
-    /** Прогресс-бар в палитре темы: тёмный жёлоб со скруглением, заливка
-        латунью и подпись процентов по центру. Дефолтный LookAndFeel_V4
-        рисовал синюю полосу из системного цвета выделения. */
+    /** A progress bar in the theme palette: a dark rounded trough, a brass
+        fill and a percentage caption in the middle. The default
+        LookAndFeel_V4 drew a blue bar from the system highlight colour. */
     void drawProgressBar (juce::Graphics&, juce::ProgressBar&,
                           int width, int height, double progress,
                           const juce::String& textToShow) override;
@@ -77,29 +77,29 @@ public:
 private:
     void paintPlate (juce::Graphics&, juce::Rectangle<float>) const;
 
-    /** Один и тот же кругляш для свитча, чекбокса и ручки слайдера:
-        металлический шар с тёмной фаской и светлым бликом. */
+    /** One and the same ball for a switch, a checkbox and a slider handle:
+        a metal sphere with a dark bevel and a light highlight. */
     void paintKnobBall (juce::Graphics&, juce::Rectangle<float> area,
                         bool on, bool hot) const;
 
-    /** Картинка темы для элемента, если она есть в themes/<имя>/icons.
-        Кэш держит juce::Image по пути и перечитывает при смене темы:
-        иначе файл с диска читался бы на каждый кадр. */
+    /** The theme's image for an element, when themes/<name>/icons has one.
+        The cache keeps a juce::Image per path and re-reads on a theme change:
+        otherwise the file would be loaded from disk every frame. */
     juce::Image themeImage (const juce::String& element) const;
     mutable std::map<juce::String, juce::Image> imageCache;
     mutable juce::String imageCacheTheme;
 
-    /** Рекурсивно разослать lookAndFeelChanged по дереву компонентов и
-        перерисовать их: setColour сам по себе живые компоненты не обновляет. */
+    /** Recursively send lookAndFeelChanged down the component tree and repaint
+        them: setColour alone does not refresh live components. */
     void notifyThemeChanged (juce::Component&) const;
 
-    /** Свитч как в TrePan: углублённый жёлоб, качающийся шар, точка справа.
-        Отдельно от чекбокса — у них разная форма и разный смысл. */
+    /** A switch as in TrePan: a sunken slot, a rocking ball, a dot on the
+        right. Separate from the checkbox — different shape, different meaning. */
     void drawSwitch (juce::Graphics&, juce::Rectangle<float> area,
                      bool on, bool hover, const juce::ToggleButton&) const;
 
     Theme active;
-    /** Светлая палитра (кафель): металл рисуется контуром, а не бликом. */
+    /** The light palette (tile): metal is drawn as an outline, not a highlight. */
     bool lightTheme = false;
 };
 } // namespace surge

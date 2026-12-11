@@ -52,7 +52,7 @@ protected:
 private:
     PresetManager& presets;
     juce::Label title;
-    /** Как и в полосе на панели: обе стрелки — одна плитка из двух половин. */
+    /** As in the strip on the panel: both arrows are one tile of two halves. */
     SplitButton step { juce::String::fromUTF8 ("\xe2\x80\xb9"),
                        juce::String::fromUTF8 ("\xe2\x80\xba") };
     juce::TextButton save { "SAVE" };

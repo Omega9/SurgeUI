@@ -5,18 +5,19 @@
 
 namespace surge
 {
-/** Радиоприёмник-шкала выбора гармоники фидбэка.
+/** A radio-receiver scale for choosing the feedback harmonic.
 
-    Деления шкалы — номера гармоник 1..N, а не частоты: домен шкалы не
-    зависит от текущей ноты, поэтому стрелка не «дёргается», когда гитарист
-    меняет ноту. Реальная частота n*f0 выводится подписью под стрелкой и
-    пересчитывается снаружи через setFundamental().
+    The ticks are harmonic numbers 1..N, not frequencies: the scale domain
+    does not depend on the current note, so the needle does not jump when the
+    player changes note. The real frequency n*f0 is shown as a caption under
+    the needle and is recomputed from outside through setFundamental().
 
-    Стрелка кодирует четыре состояния (см. DialState). Цвета берутся только
-    из Theme; свечение — альфа-пульс поверх токена, без своих констант.
+    The needle encodes four states (see DialState). Colours come only from
+    the Theme; the glow is an alpha pulse over a token, with no constants of
+    its own.
 
-    Компонент не знает ни о параметрах, ни о собственном таймере: владелец
-    вызывает tick() из своего 30 Гц тика вместе с AnimatedKnob. */
+    The component knows nothing about parameters and owns no timer: the owner
+    calls tick() from its own 30 Hz tick, together with AnimatedKnob. */
 class HarmonicDial : public juce::Component,
                      public juce::SettableTooltipClient,
                      public ThemeAware
@@ -24,10 +25,10 @@ class HarmonicDial : public juce::Component,
 public:
     enum class State
     {
-        Off,      // байпас: стрелка потемнела
-        Idle,     // сигнала нет: обычная стрелка на выбранной гармонике
-        Sing,     // идёт сигнал, фидбэк звучит: стрелка светится и пульсирует
-        Frozen    // заморозка: стрелка замерла, светлеет и раскаляется
+        Off,      // bypass: the needle is darkened
+        Idle,     // no signal: an ordinary needle on the chosen harmonic
+        Sing,     // signal present, feedback singing: the needle glows and pulses
+        Frozen    // frozen: the needle holds, brightens and heats up
     };
 
     HarmonicDial();
@@ -50,15 +51,15 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     bool keyPressed (const juce::KeyPress&) override;
 
-    /** 30 Гц тик: плавное доезжание стрелки и дыхание свечения.
-        Состояние Off/Frozen анимируется здесь же, без отдельного таймера. */
+    /** The 30 Hz tick: the needle glides and the glow breathes.
+        The Off/Frozen states animate here too, with no separate timer. */
     void tick (double dtSeconds);
 
-    // --- значение -----------------------------------------------------------
+    // --- value --------------------------------------------------------------
     void setNumHarmonics (int n);
     int  getNumHarmonics() const noexcept { return numHarmonics; }
 
-    /** Выбранная гармоника 1..N. Вызов идёт от владельца (мышь, CC, параметр). */
+    /** The chosen harmonic 1..N. Called by the owner (mouse, CC, parameter). */
     void setHarmonic (int n, juce::NotificationType notify = juce::sendNotificationSync);
     /** The value the mouse last set. Not the animated needle position:
         during a drag the needle lags behind, and comparing against it made
@@ -69,18 +70,18 @@ public:
         Any external write (automation, host echo, preset) goes through here. */
     void showHarmonic (int n) noexcept { harmonic = juce::jlimit (1, numHarmonics, n); displayed = harmonic; repaint(); }
 
-    /** Основной тон входа: задаёт подпись частоты под стрелкой.
-        0 — неизвестен, подпись показывает только номер гармоники. */
+    /** Fundamental of the input: drives the frequency caption under the needle.
+        0 means unknown, and the caption shows only the harmonic number. */
     void setFundamental (double hz);
     double getFundamental() const noexcept { return fundamental; }
 
     void setState (State s);
     State getState() const noexcept { return state; }
 
-    /** 0..1 — насколько сильно «живой» сигнал. Для Sing глушит/усиливает пульс. */
+    /** 0..1 — how strong the live signal is. For Sing it damps or boosts the pulse. */
     void setLevel (float n) { level = juce::jlimit (0.0f, 1.0f, n); }
 
-    /** Препятствие: деления выше найквиста для текущего f0 рисуются серыми. */
+    /** Obstacle: ticks above Nyquist for the current f0 are drawn greyed out. */
     void setMaxHarmonic (int n);
 
     /** Called on mouse-up / key change: time to commit the value (host
@@ -89,10 +90,10 @@ public:
         the pointer. */
     std::function<void (int)> onHarmonicCommitted;
 
-    /** Вызывается при выборе мышью/колесом/клавишей. */
+    /** Called when the choice is made by mouse, wheel or key. */
     std::function<void (int)> onHarmonicChanged;
 
-    /** Подсказка-чтение для тултипа и тестов. */
+    /** A readout for tooltips and tests. */
     juce::String valueText() const;
 
 private:
@@ -107,14 +108,14 @@ private:
 
     int    numHarmonics = 8;
     int    maxHarmonic  = 8;
-    int    harmonic     = 1;     // выбранная гармоника (целая, не double)
-    double displayed    = 1.0;   // анимированное положение стрелки
+    int    harmonic     = 1;     // the chosen harmonic (an int, not a double)
+    double displayed    = 1.0;   // the animated needle position
     double fundamental  = 0.0;
     float  level        = 0.0f;
     State  state        = State::Idle;
 
-    double phase        = 0.0;   // фаза пульса свечения, 0..1
-    double stateBlend   = 0.0;   // 0..1 кроссфейд между состояниями
+    double phase        = 0.0;   // glow pulse phase, 0..1
+    double stateBlend   = 0.0;   // 0..1 crossfade between states
     State  lastState    = State::Idle;
 
     bool   dragging     = false;

@@ -43,10 +43,10 @@ struct Defaults
     static constexpr int cardPaddingY    = 14;
     static constexpr float cardCorner    = 10.0f;
 
-    /** Шрифты берутся из темы: семейство и множитель кегля задаются в
-        theme.json, поэтому почерк интерфейса меняется без пересборки.
-        Аргумент `th` — активная тема; без него используется та, что стоит
-        в ThemeManager, то есть та же, что видит пользователь. */
+    /** Fonts come from the theme: family and size multiplier are set in
+        theme.json, so the interface's handwriting changes without a rebuild.
+        The `th` argument is the active theme; without it the one held by the
+        ThemeManager is used, i.e. the same one the user sees. */
     static juce::Font titleFontFor (int blockHeight, const Theme& th);
     static juce::Font titleFontFor (int blockHeight);
     static juce::Font cardTitleFont (const Theme&);

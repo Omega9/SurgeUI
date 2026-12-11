@@ -8,9 +8,9 @@
 
 namespace surge
 {
-/** Имя принадлежит СОДЕРЖИМОМУ панели: "panel.N.knob.0", но не "panel.N".
-    Проверка по одной точке считала панель тоже содержимым, и блоки
-    панелей пропадали из редактора раскладки. */
+/** The name belongs to the CONTENTS of a panel: "panel.N.knob.0", but not
+    "panel.N". A single-point test counted the panel as content too, and the
+    panel blocks disappeared from the layout editor. */
 inline bool entersPanelArea (const juce::String& n)
 {
     if (! n.startsWith ("panel.")) return false;
@@ -23,10 +23,10 @@ public:
     struct Item
     {
         juce::String name;
-        juce::Component* c = nullptr;     // если задан, bounds двигают его
-        juce::Rectangle<int>* rect = nullptr;  // прямоугольник-заглушку (ровно один из двух)
+        juce::Component* c = nullptr;     // when set, bounds move this component
+        juce::Rectangle<int>* rect = nullptr;  // a placeholder rect (exactly one of the two)
         bool resizable = true;
-        juce::Rectangle<int> drawn;       // что рисовать; не пустое
+        juce::Rectangle<int> drawn;       // what to paint; never empty
         juce::Rectangle<int> r() const
         {
             if (c != nullptr) return c->getBounds();
@@ -44,10 +44,10 @@ public:
     std::function<std::vector<Item>()> getItems;
     std::function<void (const juce::String&, juce::Rectangle<int>, juce::Rectangle<int>)> onMove;
     std::function<void()> onExport;
-    /** «Упаковать»: сдвигает именованные кнопки шапки вплотную к правому
-        краю, закрывая дыры, оставшиеся от кнопок, которых в этой шапке нет.
-        Отдельная кнопка, а не молчаливое поведение загрузки: раскладка не
-        должна меняться под руками без команды. */
+    /** "Pack": slides the named header buttons tightly to the right edge,
+        closing the holes left by buttons this header does not have. A separate
+        button rather than silent behaviour on load: a layout must not change
+        under your hands without a command. */
     std::function<void()> onPack;
     /** "Alt layout" button in the top bar: swaps the working layout with
         layout.alt.json, so blocks can be made compact without losing the
@@ -78,13 +78,13 @@ public:
             {
                 auto r = it.r();
                 if (r.isEmpty()) continue;
-                // Рамка рисуется там, где модель говорит: никаких фильтров
-                // по «зоне шапки» — они прятали сам заголовок.
+                // The frame is drawn where the model says: no filtering by the
+                // "header zone" — that is what hid the title itself.
                 if (r.getWidth() < Grid::cell || r.getHeight() < Grid::cell) continue;
                 const bool bad = ! Grid::onGrid (r);
-                // Заметная рамка: заливка по периметру + линия в 2 px.
-                // Раньше была одна линия trem при 0.85 на почти чёрном фоне,
-                // и на снимке экрана рамок не было видно вовсе.
+                // A frame you can see: a perimeter fill plus a 2 px line.
+                // Earlier there was a single trem line at 0.85 on a nearly black
+                // background, and the frames were invisible in a screenshot.
                 g.setColour ((bad ? t.warn : t.ok).withAlpha (0.10f));
                 g.fillRect (r);
                 g.setColour (bad ? t.warn : t.ok.withAlpha (0.9f));
@@ -176,15 +176,15 @@ public:
     {
         if (! getItems) return -1;
         auto items = getItems();
-        // Список приходит уже упорядоченным под ЭТОТ перебор: сначала
-        // крупные блоки (rank 0), затем шапка, затем содержимое панелей.
-        // Поэтому идём с начала: первый подходящий — самый крупный под
-        // курсором. Обратный проход выбирал содержимое панели и мелочи,
-        // а сам блок взять было невозможно.
-        // Без Alt: сначала мелкие контролы (шапка, содержимое панелей),
-        // затем крупные блоки. Иначе блок панели, накрывающий кноб целиком,
-        // выигрывал всегда и кноб было не взять. С Alt — только содержимое.
-        // Alt: только содержимое панелей, с первого прохода.
+        // The list arrives already ordered for THIS walk: big blocks first
+        // (rank 0), then the header, then panel contents. So we walk from the
+        // front: the first match is the largest one under the cursor. Walking
+        // backwards picked panel contents and small parts, and the block itself
+        // could not be grabbed.
+        // Without Alt: small controls first (header, panel contents), then big
+        // blocks. Otherwise a panel block covering a knob entirely always won
+        // and the knob could not be grabbed. With Alt: contents only.
+        // Alt: panel contents only, on the first pass.
         if (alt)
         {
             for (int i = 0; i < (int) items.size(); ++i)
@@ -194,9 +194,9 @@ public:
             return -1;
         }
 
-        // Без Alt: проход 1 — мелкие контролы (содержимое панелей и шапка),
-        // проход 2 — крупные блоки. Раньше здесь стоял return -1 на втором
-        // проходе, и STAGE/EQ/KEYBOARD/нижняя панель перестали выбираться.
+        // Without Alt: pass 1 — small controls (panel contents and header),
+        // pass 2 — big blocks. There used to be a return -1 on the second pass,
+        // and STAGE/EQ/KEYBOARD/the bottom panel stopped being selectable.
         for (int pass = 0; pass < 2; ++pass)
             for (int i = 0; i < (int) items.size(); ++i)
             {
@@ -228,8 +228,8 @@ public:
 
     void updateAlt (const juce::ModifierKeys& m)
     {
-        // Alt только разрешает хватать содержимое блоков; набор элементов
-        // от него не зависит и не перестраивается — это и давало прыжки.
+        // Alt only allows grabbing the contents of blocks; the element set does
+        // not depend on it and is not rebuilt — that is what made it jump.
         // e.mods from a mouse event can be stale for a key pressed after the
         // last move; the global state is the truth at click time.
         const bool now = m.isAltDown() || juce::ModifierKeys::getCurrentModifiers().isAltDown()
@@ -344,7 +344,7 @@ public:
             return true;
         }
 
-        // Стрелки — сдвиг на ячейку сетки, Shift ×4; Alt+стрелки меняют размер.
+        // Arrows move by one grid cell, Shift ×4; Alt+arrows resize.
         const bool alt = k.getModifiers().isAltDown();
         const int step = (k.getModifiers().isShiftDown() ? 4 : 1) * Grid::cell;
         juce::Point<int> d { 0, 0 };

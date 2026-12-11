@@ -42,8 +42,8 @@ private:
     juce::AudioProcessorValueTreeState& apvts;
     juce::RangedAudioParameter* param = nullptr;
     ValueFormat format;
-    /** Диапазон параметра с хранимой кривой. Нужен, чтобы кривая
-        переводила контроль <-> параметр без «прыжков» на логарифмах. */
+    /** The parameter range with its stored curve. Needed so the curve maps
+        control <-> parameter without jumps on logarithmic ranges. */
     juce::NormalisableRange<double> boundRange { 0.0, 1.0 };
 
     juce::Slider* slider = nullptr;
