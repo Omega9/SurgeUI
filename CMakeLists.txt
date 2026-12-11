@@ -5,16 +5,21 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # --- JUCE -----------------------------------------------------------------
-set(JUCE_VERSION "9.0.6" CACHE STRING "JUCE git tag to fetch")
-include(FetchContent)
-if (DEFINED JUCE_DIR)
-  add_subdirectory("${JUCE_DIR}" JUCE)
-else()
-  FetchContent_Declare(JUCE
-    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-    GIT_TAG        ${JUCE_VERSION}
-    GIT_SHALLOW    TRUE)
-  FetchContent_MakeAvailable(JUCE)
+# When a plugin adds this library as a subproject it already brings JUCE, and
+# fetching a second copy would duplicate targets such as juceaide and break
+# configure. Reuse whatever is already there.
+if (NOT TARGET juce::juce_core)
+  set(JUCE_VERSION "9.0.6" CACHE STRING "JUCE git tag to fetch")
+  include(FetchContent)
+  if (DEFINED JUCE_DIR)
+    add_subdirectory("${JUCE_DIR}" JUCE)
+  else()
+    FetchContent_Declare(JUCE
+      GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+      GIT_TAG        ${JUCE_VERSION}
+      GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(JUCE)
+  endif()
 endif()
 
 # --- library --------------------------------------------------------------
@@ -53,6 +58,12 @@ add_library(SurgeUI STATIC
   src/LayoutHtml.cpp
   src/LFOView.cpp)
 
+add_library(SurgeUI::SurgeUI ALIAS SurgeUI)
+
+# Plugins link this into a shared VST3, so the objects must be
+# position-independent. Set here once instead of in every plugin.
+set_target_properties(SurgeUI PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_include_directories(SurgeUI PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(SurgeUI PUBLIC
   juce::juce_audio_processors
@@ -68,6 +79,11 @@ target_compile_definitions(SurgeUI PUBLIC
   JUCE_REPORT_APP_USAGE=0)
 
 # --- standalone demo ------------------------------------------------------
+# Only built when SurgeUI is the top-level project. As a subproject it would
+# add an app target and extra JUCE modules a plugin never needs.
+option(SURGEUI_BUILD_DEMO "Build the SurgeUI demo application" ${PROJECT_IS_TOP_LEVEL})
+
+if (SURGEUI_BUILD_DEMO)
 juce_add_gui_app(SurgeUIDemo
   PRODUCT_NAME "SurgeUIDemo"
   COMPANY_NAME "Omega9")
@@ -87,3 +103,4 @@ target_link_libraries(SurgeUIDemo PRIVATE
   PUBLIC juce::juce_recommended_config_flags
          juce::juce_recommended_lto_flags
          juce::juce_recommended_warning_flags)
+endif()

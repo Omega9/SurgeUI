@@ -69,6 +69,11 @@ struct Theme
     /** Встроенная тема по умолчанию: A Clinical. */
     static Theme defaultTheme();
 
+    /** Палитра 1.0 (холодный сине-серый с яркими акцентами модулей).
+        Живёт здесь, а не в плагине: плагин, начинавший со своей схемы,
+        переходит на тему библиотеки и лишь переключает её. */
+    static Theme originalTheme();
+
     /** Загрузка из каталога: theme.json поверх defaultTheme().
         Отсутствующие ключи не трогают значения default. */
     static Theme loadFromDirectory (const juce::File& dir, const Theme& fallback);

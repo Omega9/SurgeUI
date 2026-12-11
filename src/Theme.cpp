@@ -128,6 +128,35 @@ Theme Theme::defaultTheme()
     return t;
 }
 
+Theme Theme::originalTheme()
+{
+    Theme t = defaultTheme();
+    t.name     = "Original";
+    t.bg       = c (0x14161a);
+    t.panel    = c (0x1b1e24);
+    t.panelHi  = c (0x23272f);
+    t.stroke   = c (0x2e343e);
+    t.divider  = c (0x252a33);
+    t.text     = c (0xe6eaf2);
+    t.textDim  = c (0x8b95a7);
+    t.metalHi  = c (0xe6eaf2);
+    t.metalLo  = c (0x101216);
+    t.track    = c (0x14161a);
+    t.fill     = c (0x8b95a7);
+    t.grip     = c (0xb9c2d1);
+    t.btn      = c (0x23272f);
+    t.btnHi    = c (0x2e343e);
+    t.glass    = c (0x101216);
+    t.trem     = c (0x4fe08a);
+    t.pan      = c (0x4fb8f0);
+    t.dop      = c (0xe0a24a);
+    t.warn     = c (0xe85555);
+    t.ok       = c (0x5f9f7a);
+    t.info     = c (0x4fb8f0);
+    t.active   = c (0x4fb8f0);
+    return t;
+}
+
 // ---------------------------------------------------------------------------
 // JSON
 // ---------------------------------------------------------------------------
